@@ -289,16 +289,17 @@
   <!-- LANDING SCREEN -->
   <div class="screen active" id="screen-home">
     <h1>NTN BAND TRIVIA</h1>
-    <p class="subtitle">Host on your TV with a live QR code, or join from your phone as a Playmaker keypad.</p>
+    <p class="subtitle">Host on your TV with a live QR code, join from your phone, or play a solo round right here.</p>
     <div class="card">
       <button class="btn-primary" id="btn-go-host">📺 HOST ON TV</button>
       <button class="btn-secondary" id="btn-go-join">📱 JOIN ON PHONE</button>
+      <button class="btn-secondary" id="btn-go-solo" style="border-color:var(--amber); color:var(--amber);">🎧 PLAY SOLO (1 PLAYER)</button>
     </div>
   </div>
 
-  <!-- HOST SETUP -->
+  <!-- HOST / SOLO SETUP -->
   <div class="screen" id="screen-host-setup">
-    <h1>HOST A GAME</h1>
+    <h1 id="setup-title">HOST A GAME</h1>
     <div class="card">
       <label>Category</label>
       <div class="pill-row" id="cat-group">
@@ -347,7 +348,7 @@
     <button class="btn-primary" id="btn-start-match">START SOUNDCHECK</button>
   </div>
 
-  <!-- HOST QUESTION (TV) -->
+  <!-- HOST / SOLO QUESTION -->
   <div class="screen" id="screen-host-question">
     <div class="top-meta">
       <span id="host-q-prog">Song 1 / 5</span>
@@ -369,14 +370,14 @@
     <button class="btn-secondary" id="btn-reveal-early">REVEAL ANSWER NOW</button>
   </div>
 
-  <!-- HOST LEADERBOARD (AFTER EVERY SONG) -->
+  <!-- HOST / SOLO LEADERBOARD & REVEAL -->
   <div class="screen" id="screen-host-board">
     <h1 id="board-title">STANDINGS</h1>
     <div class="card" style="text-align:center;">
       <div style="font-size:19px; font-weight:900; color:var(--green);" id="board-answer"></div>
       <div style="font-size:14px; color:var(--muted);" id="board-fact"></div>
     </div>
-    <div class="card">
+    <div class="card" id="lb-card">
       <label>Live Leaderboard</label>
       <div class="lb-list" id="host-lb-list"></div>
     </div>
@@ -443,6 +444,9 @@ const UNLIMITED_SEEDS = [
 ];
 
 let role = null;
+let isSolo = false;
+let soloScore = 0;
+let soloStreak = 0;
 let roomCode = "";
 let playerId = "";
 let playerName = "";
@@ -492,7 +496,20 @@ if (urlParams.get("room")) {
   showScreen("screen-player-join");
 }
 
-document.getElementById("btn-go-host").addEventListener("click", () => showScreen("screen-host-setup"));
+document.getElementById("btn-go-host").addEventListener("click", () => {
+  isSolo = false;
+  document.getElementById("setup-title").textContent = "HOST A GAME";
+  document.getElementById("btn-create-room").textContent = "CREATE ROOM & QR CODE";
+  showScreen("screen-host-setup");
+});
+
+document.getElementById("btn-go-solo").addEventListener("click", () => {
+  isSolo = true;
+  document.getElementById("setup-title").textContent = "SOLO SOUNDCHECK";
+  document.getElementById("btn-create-room").textContent = "START SOLO ROUND";
+  showScreen("screen-host-setup");
+});
+
 document.getElementById("btn-go-join").addEventListener("click", () => showScreen("screen-player-join"));
 
 document.querySelectorAll("#cat-group .opt-pill").forEach(btn => {
@@ -554,9 +571,29 @@ async function fetchUnlimitedTracks(count) {
   });
 }
 
-// ================= HOST FLOW =================
-document.getElementById("btn-create-room").addEventListener("click", () => {
+// ================= HOST / SOLO START =================
+document.getElementById("btn-create-room").addEventListener("click", async () => {
   unlockAudio();
+  if (isSolo) {
+    role = "solo";
+    soloScore = 0;
+    soloStreak = 0;
+    document.getElementById("hud-right").textContent = "SOLO: 0 PTS";
+    if (selectedCat === "Unlimited") {
+      roundTracks = await fetchUnlimitedTracks(selectedLen);
+      if (!roundTracks.length) {
+        alert("No playable clips found for that search. Try a different genre or artist!");
+        return;
+      }
+    } else {
+      const pool = selectedCat === "All" ? TRACK_BANK : TRACK_BANK.filter(t => t.cat === selectedCat);
+      roundTracks = shuffle(pool).slice(0, Math.min(selectedLen, pool.length));
+    }
+    qIndex = 0;
+    startHostQuestion();
+    return;
+  }
+
   role = "host";
   roomCode = makeRoomCode();
   const joinUrl = `${BASE_URL}?room=${roomCode}`;
@@ -650,32 +687,72 @@ function startHostQuestion() {
   document.getElementById("host-clue-text").textContent = track.clues[0];
   document.getElementById("host-locked-count").textContent = "0 answered";
 
-  document.getElementById("host-options").innerHTML = options.map((opt, i) => `
-    <div class="ans-btn" style="cursor:default;">
+  const hostOpts = document.getElementById("host-options");
+  hostOpts.innerHTML = options.map((opt, i) => `
+    <button class="ans-btn" data-opt="${opt}">
       <span class="ans-key">${KEYS[i]}</span><span>${opt}</span>
-    </div>
+    </button>
   `).join("");
+
+  if (role === "solo") {
+    document.getElementById("host-locked-count").style.display = "none";
+    document.getElementById("btn-reveal-early").style.display = "none";
+    hostOpts.querySelectorAll(".ans-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        clearInterval(timerId);
+        const picked = btn.dataset.opt;
+        const isRight = picked === track.artist;
+        hostOpts.querySelectorAll(".ans-btn").forEach(b => {
+          b.disabled = true;
+          if (b.dataset.opt === track.artist) b.style.borderColor = "var(--green)";
+        });
+        if (!isRight) btn.style.borderColor = "var(--red)";
+
+        let earned = 0;
+        if (isRight) {
+          soloStreak++;
+          const mult = Math.min(3, 1 + (soloStreak - 1) * 0.25);
+          earned = Math.round(CLUE_POINTS[currentClueIdx] * mult);
+          soloScore += earned;
+        } else {
+          soloStreak = 0;
+        }
+        document.getElementById("hud-right").textContent = `SOLO: ${soloScore.toLocaleString()} PTS`;
+
+        setTimeout(() => {
+          showSoloResult(track, isRight, earned);
+        }, 450);
+      });
+    });
+  } else {
+    document.getElementById("host-locked-count").style.display = "block";
+    document.getElementById("btn-reveal-early").style.display = "block";
+    hostOpts.querySelectorAll(".ans-btn").forEach(b => {
+      b.style.cursor = "default";
+      b.disabled = true;
+    });
+
+    db.ref(`rooms/${roomCode}`).update({
+      status: "question",
+      qIndex,
+      totalQ: roundTracks.length,
+      options,
+      correctArtist: track.artist,
+      songTitle: track.song,
+      fact: track.fact,
+      clueIdx: 0,
+      answers: null
+    });
+
+    db.ref(`rooms/${roomCode}/answers`).off();
+    db.ref(`rooms/${roomCode}/answers`).on("value", snap => {
+      const ans = snap.val() || {};
+      document.getElementById("host-locked-count").textContent = `${Object.keys(ans).length} answered`;
+    });
+  }
 
   showScreen("screen-host-question");
   loadHostAudio(track);
-
-  db.ref(`rooms/${roomCode}`).update({
-    status: "question",
-    qIndex,
-    totalQ: roundTracks.length,
-    options,
-    correctArtist: track.artist,
-    songTitle: track.song,
-    fact: track.fact,
-    clueIdx: 0,
-    answers: null
-  });
-
-  db.ref(`rooms/${roomCode}/answers`).off();
-  db.ref(`rooms/${roomCode}/answers`).on("value", snap => {
-    const ans = snap.val() || {};
-    document.getElementById("host-locked-count").textContent = `${Object.keys(ans).length} answered`;
-  });
 
   timerId = setInterval(() => {
     timeLeft--;
@@ -687,21 +764,45 @@ function startHostQuestion() {
       document.getElementById("host-clue-label").textContent = "Clue 2 of 3";
       document.getElementById("host-clue-text").textContent = track.clues[1];
       document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[1].toLocaleString()} pts`;
-      db.ref(`rooms/${roomCode}/clueIdx`).set(1);
+      if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(1);
     }
     if (timeLeft === 6 && currentClueIdx < 2) {
       currentClueIdx = 2;
       document.getElementById("host-clue-label").textContent = "Clue 3 of 3";
       document.getElementById("host-clue-text").textContent = track.clues[2];
       document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[2].toLocaleString()} pts`;
-      db.ref(`rooms/${roomCode}/clueIdx`).set(2);
+      if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(2);
     }
 
     if (timeLeft <= 0) {
       clearInterval(timerId);
-      revealRoundBoard();
+      if (role === "solo") {
+        soloStreak = 0;
+        showSoloResult(track, false, 0, true);
+      } else {
+        revealRoundBoard();
+      }
     }
   }, 1000);
+}
+
+function showSoloResult(track, isRight, earned, timedOut = false) {
+  audioEl.pause();
+  const isLast = qIndex + 1 >= roundTracks.length;
+  document.getElementById("board-title").textContent = isRight
+    ? `✅ +${earned.toLocaleString()} PTS!`
+    : timedOut ? "⏰ TIME'S UP" : "❌ WRONG";
+  document.getElementById("board-answer").textContent = `${track.artist} — "${track.song}"`;
+  document.getElementById("board-fact").textContent = track.fact;
+  document.getElementById("lb-card").style.display = "block";
+  document.getElementById("host-lb-list").innerHTML = `
+    <div class="lb-row first">
+      <span>Solo Score</span>
+      <span>${soloScore.toLocaleString()} pts</span>
+    </div>
+  `;
+  document.getElementById("btn-next-round").textContent = isLast ? "NEW GAME" : "NEXT SONG →";
+  showScreen("screen-host-board");
 }
 
 document.getElementById("btn-reveal-early").addEventListener("click", () => {
@@ -747,6 +848,7 @@ async function revealRoundBoard() {
   document.getElementById("board-title").textContent = isLast ? "🏆 FINAL STANDINGS" : "STANDINGS";
   document.getElementById("board-answer").textContent = `${track.artist} — "${track.song}"`;
   document.getElementById("board-fact").textContent = track.fact;
+  document.getElementById("lb-card").style.display = "block";
   document.getElementById("btn-next-round").textContent = isLast ? "NEW GAME" : "NEXT SONG →";
 
   document.getElementById("host-lb-list").innerHTML = sorted.map((p, idx) => `
@@ -765,7 +867,7 @@ document.getElementById("btn-next-round").addEventListener("click", () => {
     qIndex++;
     startHostQuestion();
   } else {
-    showScreen("screen-host-setup");
+    showScreen("screen-home");
   }
 });
 
