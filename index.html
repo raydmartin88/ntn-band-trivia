@@ -46,7 +46,6 @@
     overflow: hidden;
   }
 
-  /* Subtle CRT scanlines */
   .app::before {
     content: "";
     position: absolute;
@@ -69,11 +68,7 @@
     padding-bottom: 10px;
   }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+  .brand { display: flex; align-items: center; gap: 8px; }
 
   .badge {
     background: var(--amber);
@@ -86,18 +81,9 @@
     box-shadow: 0 0 12px var(--amber-glow);
   }
 
-  .brand-title {
-    font-weight: 800;
-    font-size: 16px;
-    letter-spacing: 0.4px;
-  }
+  .brand-title { font-weight: 800; font-size: 16px; letter-spacing: 0.4px; }
 
-  .hud {
-    display: flex;
-    gap: 10px;
-    font-size: 13px;
-    font-weight: 700;
-  }
+  .hud { display: flex; gap: 10px; font-size: 13px; font-weight: 700; }
 
   .hud-pill {
     background: var(--panel-2);
@@ -158,15 +144,8 @@
     text-align: center;
   }
 
-  .pill-row {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-
-  .pill-row.three {
-    grid-template-columns: repeat(3, 1fr);
-  }
+  .pill-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .pill-row.three { grid-template-columns: repeat(3, 1fr); }
 
   .opt-pill {
     padding: 10px 8px;
@@ -224,7 +203,6 @@
 
   .btn-primary:active { transform: scale(0.98); }
 
-  /* Game UI */
   .top-meta {
     display: flex;
     justify-content: space-between;
@@ -234,10 +212,7 @@
     color: var(--muted);
   }
 
-  .pts-tag {
-    color: var(--amber);
-    font-weight: 900;
-  }
+  .pts-tag { color: var(--amber); font-weight: 900; }
 
   .timer-wrap {
     width: 100%;
@@ -255,7 +230,6 @@
     transition: width 0.25s linear;
   }
 
-  /* Audio Preview Box */
   .audio-box {
     background: #0b1220;
     border: 1px solid #2b3c5e;
@@ -289,19 +263,10 @@
     box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
   }
 
-  .btn-audio:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-    box-shadow: none;
-  }
+  .btn-audio:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 
-  .audio-status {
-    font-size: 12px;
-    color: var(--muted);
-    text-align: center;
-  }
+  .audio-status { font-size: 12px; color: var(--muted); text-align: center; }
 
-  /* Single Clue Spotlight */
   .clue-box {
     background: linear-gradient(180deg, #13203d, #0d162b);
     border: 1px solid #35507d;
@@ -314,16 +279,8 @@
     gap: 10px;
   }
 
-  .clue-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .clue-pips {
-    display: flex;
-    gap: 6px;
-  }
+  .clue-header { display: flex; justify-content: space-between; align-items: center; }
+  .clue-pips { display: flex; gap: 6px; }
 
   .pip {
     padding: 4px 10px;
@@ -336,21 +293,9 @@
     cursor: pointer;
   }
 
-  .pip.unlocked {
-    border-color: #475569;
-    color: #e2e8f0;
-  }
-
-  .pip.active {
-    background: var(--amber);
-    border-color: var(--amber);
-    color: #0b0f19;
-  }
-
-  .pip:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  .pip.unlocked { border-color: #475569; color: #e2e8f0; }
+  .pip.active { background: var(--amber); border-color: var(--amber); color: #0b0f19; }
+  .pip:disabled { opacity: 0.4; cursor: not-allowed; }
 
   .btn-hint {
     background: rgba(56, 189, 248, 0.14);
@@ -363,24 +308,11 @@
     cursor: pointer;
   }
 
-  .btn-hint:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  .btn-hint:disabled { opacity: 0.4; cursor: not-allowed; }
 
-  .clue-text {
-    font-size: 15px;
-    line-height: 1.45;
-    color: #f8fafc;
-    font-weight: 600;
-  }
+  .clue-text { font-size: 15px; line-height: 1.45; color: #f8fafc; font-weight: 600; }
 
-  /* Playmaker Buttons */
-  .answers {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
+  .answers { display: grid; grid-template-columns: 1fr; gap: 9px; }
 
   .ans-btn {
     display: flex;
@@ -414,19 +346,10 @@
     flex-shrink: 0;
   }
 
-  .ans-btn.correct {
-    background: rgba(34, 197, 94, 0.22);
-    border-color: var(--green);
-  }
-
-  .ans-btn.wrong {
-    background: rgba(239, 68, 68, 0.22);
-    border-color: var(--red);
-  }
-
+  .ans-btn.correct { background: rgba(34, 197, 94, 0.22); border-color: var(--green); }
+  .ans-btn.wrong { background: rgba(239, 68, 68, 0.22); border-color: var(--red); }
   .ans-btn.dim { opacity: 0.45; }
 
-  /* Feedback Box */
   .feedback {
     background: #0b1220;
     border: 1px solid #334155;
@@ -438,654 +361,9 @@
   }
 
   .feedback.show { display: flex; }
+  .fb-title { font-size: 15px; font-weight: 900; }
+  .fb-fact { font-size: 13px; color: var(--muted); line-height: 1.4; }
 
-  .fb-title {
-    font-size: 15px;
-    font-weight: 900;
-  }
-
-  .fb-fact {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.4;
-  }
-
-  /* End Screen */
   .score-big {
     text-align: center;
-    font-size: 42px;
-    font-weight: 900;
-    color: var(--amber);
-    text-shadow: 0 0 18px var(--amber-glow);
-  }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    text-align: center;
-  }
-
-  .stat-box {
-    background: #0b1220;
-    border: 1px solid #2b3c5e;
-    border-radius: 10px;
-    padding: 10px 6px;
-  }
-
-  .stat-val { font-size: 18px; font-weight: 900; color: #fff; }
-  .stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
-
-  .leaderboard {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .lb-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: #0b1220;
-    border: 1px solid #1e293b;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .lb-row.me {
-    border-color: var(--amber);
-    background: rgba(245, 158, 11, 0.14);
-    color: var(--amber);
-  }
-</style>
-</head>
-<body>
-<div class="app">
-  <div class="header">
-    <div class="brand">
-      <span class="badge">NTN</span>
-      <span class="brand-title">Band Trivia: Soundcheck</span>
-    </div>
-    <div class="hud">
-      <span class="hud-pill" id="hud-score">0 PTS</span>
-      <span class="hud-pill" id="hud-streak">🔥 x1</span>
-    </div>
-  </div>
-
-  <!-- START SCREEN -->
-  <div class="screen active" id="screen-start">
-    <h1>GUESS THE BAND</h1>
-    <p class="subtitle">Listen to the 30-second song preview, reveal one NTN clue at a time, and lock in your answer before the buzzer.</p>
-
-    <div class="card">
-      <label for="player-handle">Player Handle</label>
-      <input type="text" id="player-handle" maxlength="10" placeholder="RAY" value="RAY" />
-
-      <label style="margin-top:4px;">Category</label>
-      <div class="pill-row" id="cat-group">
-        <button class="opt-pill selected" data-cat="All">All Mix (30)</button>
-        <button class="opt-pill" data-cat="Classic Rock">Classic Rock</button>
-        <button class="opt-pill" data-cat="90s/2000s">90s / 2000s</button>
-        <button class="opt-pill" data-cat="Canadian Rock">Canadian Rock</button>
-      </div>
-
-      <label style="margin-top:4px;">Round Length</label>
-      <div class="pill-row three" id="len-group">
-        <button class="opt-pill selected" data-len="5">5 Songs</button>
-        <button class="opt-pill" data-len="10">10 Songs</button>
-        <button class="opt-pill" data-len="15">15 Songs</button>
-      </div>
-
-      <div class="pool-status">
-        <span id="pool-text">0 / 30 Played</span>
-        <button class="link-btn" type="button" id="reset-pool-btn">Reset History</button>
-      </div>
-    </div>
-
-    <button class="btn-primary" id="start-btn">START SOUNDCHECK</button>
-  </div>
-
-  <!-- GAME SCREEN -->
-  <div class="screen" id="screen-game">
-    <div class="top-meta">
-      <span id="q-progress">Question 1 / 5</span>
-      <span class="pts-tag" id="q-value">Worth: 1,000 pts</span>
-      <span id="q-timer">20s</span>
-    </div>
-
-    <div class="timer-wrap">
-      <div class="timer-bar" id="timer-bar"></div>
-    </div>
-
-    <div class="audio-box">
-      <div class="audio-controls">
-        <button class="btn-audio" id="play-preview-btn" type="button">⏳ Loading Clip...</button>
-      </div>
-      <div class="audio-status" id="preview-status">Fetching 30s iTunes preview...</div>
-      <audio id="trivia-audio" preload="auto" playsinline></audio>
-    </div>
-
-    <div class="clue-box">
-      <div class="clue-header">
-        <div class="clue-pips">
-          <button class="pip active" data-pip="0" id="pip-0">Clue 1</button>
-          <button class="pip" data-pip="1" id="pip-1" disabled>Clue 2</button>
-          <button class="pip" data-pip="2" id="pip-2" disabled>Clue 3</button>
-        </div>
-        <button class="btn-hint" id="next-clue-btn" type="button">Next Clue (H)</button>
-      </div>
-      <div class="clue-text" id="clue-text">Loading clue...</div>
-    </div>
-
-    <div class="answers" id="answers-container"></div>
-
-    <div class="feedback" id="feedback-box">
-      <div class="fb-title" id="fb-title"></div>
-      <div class="fb-fact" id="fb-fact"></div>
-      <button class="btn-primary" id="next-q-btn" style="margin-top:6px; padding:12px;">NEXT SONG →</button>
-    </div>
-  </div>
-
-  <!-- END SCREEN -->
-  <div class="screen" id="screen-end">
-    <h1>FINAL STANDINGS</h1>
-    <div class="score-big" id="final-score">0 PTS</div>
-
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div class="stat-val" id="stat-correct">0/5</div>
-        <div class="stat-lbl">Correct</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-val" id="stat-streak">0</div>
-        <div class="stat-lbl">Best Streak</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-val" id="stat-acc">0%</div>
-        <div class="stat-lbl">Accuracy</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <label>Local Pub Leaderboard</label>
-      <div class="leaderboard" id="leaderboard-list"></div>
-    </div>
-
-    <button class="btn-primary" id="play-again-btn">PLAY ANOTHER ROUND</button>
-  </div>
-</div>
-
-<script>
-const TRACK_BANK = [
-  // Canadian Rock
-  { id: 1, cat: "Canadian Rock", artist: "The Tragically Hip", song: "Ahead by a Century",
-    options: ["The Tragically Hip", "Blue Rodeo", "54-40", "Our Lady Peace"],
-    clues: ["Released in 1996 as the lead single from 'Trouble at the Henhouse'.", "Hails from Kingston, Ontario, fronted by the late Gord Downie.", "Features the iconic line 'First thing we'd climb a tree...'"],
-    fact: "Ahead by a Century was the last song The Tragically Hip ever performed live at their 2016 farewell concert in Kingston." },
-  { id: 2, cat: "Canadian Rock", artist: "Rush", song: "Tom Sawyer",
-    options: ["Rush", "Triumph", "Saga", "April Wine"],
-    clues: ["Canadian progressive rock power trio formed in Toronto in 1968.", "Known for Neil Peart's legendary drumming and Geddy Lee's vocals.", "Opens with a massive, unmistakable growling synth note."],
-    fact: "Tom Sawyer was released on the 1981 album 'Moving Pictures' and became Rush's signature song." },
-  { id: 3, cat: "Canadian Rock", artist: "Bryan Adams", song: "Summer of '69",
-    options: ["Bryan Adams", "Corey Hart", "Tom Cochrane", "Glass Tiger"],
-    clues: ["From the blockbuster 1984 album 'Reckless'.", "Performed by a Grammy-winning rocker born in Kingston, Ontario.", "Mentions buying a 'first real six-string' at the five-and-dime."],
-    fact: "Despite the title, Bryan Adams was only 9 years old in 1969—it's about youth and nostalgia." },
-  { id: 4, cat: "Canadian Rock", artist: "Alanis Morissette", song: "You Oughta Know",
-    options: ["Alanis Morissette", "Sarah McLachlan", "Sheryl Crow", "Avril Lavigne"],
-    clues: ["Breakout 1995 single from the massive album 'Jagged Little Pill'.", "Ottawa-born singer-songwriter.", "Features Flea on bass and Dave Navarro on guitar."],
-    fact: "Jagged Little Pill went on to sell over 33 million copies worldwide." },
-  { id: 5, cat: "Canadian Rock", artist: "Our Lady Peace", song: "Clumsy",
-    options: ["Our Lady Peace", "Matthew Good Band", "I Mother Earth", "Moist"],
-    clues: ["Toronto alt-rock band fronted by Raine Maida.", "Title track of their 1997 breakthrough album.", "Known for a soaring falsetto chorus and acoustic intro."],
-    fact: "Clumsy reached #1 in Canada and spent 20 weeks in the top 10." },
-  { id: 6, cat: "Canadian Rock", artist: "Billy Talent", song: "Red Flag",
-    options: ["Billy Talent", "Sum 41", "Alexisonfire", "Simple Plan"],
-    clues: ["Punk rock band from Mississauga, Ontario.", "Off their 2006 album 'Billy Talent II'.", "Featured heavily in NHL 06 and Burnout Revenge."],
-    fact: "The band formed in 1993 in Mississauga under the original name Pezz." },
-  { id: 7, cat: "Canadian Rock", artist: "The Glorious Sons", song: "S.O.S. (Sawed Off Shotgun)",
-    options: ["The Glorious Sons", "The Beaches", "Arkells", "The Strumbellas"],
-    clues: ["Modern rock band hailing from Kingston, Ontario.", "Scored a #1 hit on US Mainstream Rock radio in 2018.", "Energetic anthem about feeling down on your luck and moving on."],
-    fact: "They won the Juno Award for Rock Album of the Year in 2019." },
-  { id: 8, cat: "Canadian Rock", artist: "Metric", song: "Gold Guns Girls",
-    options: ["Metric", "Broken Social Scene", "Tegan and Sara", "Stars"],
-    clues: ["Indie rock/synth-pop band led by Emily Haines.", "From their 2009 album 'Fantasies'.", "Opening riff drives a song critiquing excess and greed."],
-    fact: "Metric formed in Toronto in 1998 and recorded 'Fantasies' with self-funding." },
-  { id: 9, cat: "Canadian Rock", artist: "Arkells", song: "Leather Jacket",
-    options: ["Arkells", "Sam Roberts Band", "Monster Truck", "July Talk"],
-    clues: ["Hamilton, Ontario rock band fronted by Max Kerman.", "High-energy live staple from their 2014 album 'High Noon'.", "Mentions a classic piece of outerwear that makes you feel invincible."],
-    fact: "The Arkells are named after Arkell Street in Hamilton." },
-  { id: 10, cat: "Canadian Rock", artist: "The Guess Who", song: "American Woman",
-    options: ["The Guess Who", "Bachman-Turner Overdrive", "Steppenwolf", "Trooper"],
-    clues: ["Winnipeg rock band fronted by Burton Cummings.", "Hit #1 on the US Billboard Hot 100 in 1970.", "Born out of an improvised stage jam at a curling rink in Ontario."],
-    fact: "Randy Bachman accidentally broke a string and started playing the iconic riff while tuning back up." },
-
-  // Classic Rock
-  { id: 11, cat: "Classic Rock", artist: "Pink Floyd", song: "Wish You Were Here",
-    options: ["Pink Floyd", "Led Zeppelin", "The Who", "Genesis"],
-    clues: ["Title track from a 1975 British rock masterpiece.", "Opens with a crackling AM radio tuning into a 12-string acoustic guitar.", "A tribute to former bandmate Syd Barrett."],
-    fact: "The radio sound effect at the start was recorded in David Gilmour's car." },
-  { id: 12, cat: "Classic Rock", artist: "Queen", song: "Bohemian Rhapsody",
-    options: ["Queen", "Electric Light Orchestra", "Supertramp", "Styx"],
-    clues: ["Six-minute suite released in 1975 with no traditional chorus.", "Features an operatic section and a headbanging guitar break.", "Fronted by Freddie Mercury."],
-    fact: "The song spent 9 weeks at #1 in the UK in 1975." },
-  { id: 13, cat: "Classic Rock", artist: "AC/DC", song: "Back in Black",
-    options: ["AC/DC", "Van Halen", "Judas Priest", "KISS"],
-    clues: ["Australian hard rock legends with iconic schoolboy-uniform guitar work.", "1980 comeback album dedicated to their late singer Bon Scott.", "Driven by a crisp, minimalist cowbell/guitar groove."],
-    fact: "Back in Black is one of the best-selling albums in music history." },
-  { id: 14, cat: "Classic Rock", artist: "Led Zeppelin", song: "Whole Lotta Love",
-    options: ["Led Zeppelin", "Black Sabbath", "Deep Purple", "Cream"],
-    clues: ["Opening track from 'Led Zeppelin II' (1969).", "Built around one of Jimmy Page's heaviest blues-rock riffs.", "Includes a trippy theremin breakdown in the middle."],
-    fact: "The track features Robert Plant, Jimmy Page, John Paul Jones, and John Bonham at peak power." },
-  { id: 15, cat: "Classic Rock", artist: "Fleetwood Mac", song: "The Chain",
-    options: ["Fleetwood Mac", "Eagles", "Heart", "Boston"],
-    clues: ["From the 1977 mega-album 'Rumours'.", "The only song on the album credited to all five band members.", "Famous for a dramatic, driving bassline outro."],
-    fact: "The bassline outro was famously used as the BBC Formula 1 theme for decades." },
-  { id: 16, cat: "Classic Rock", artist: "The Rolling Stones", song: "Start Me Up",
-    options: ["The Rolling Stones", "Aerosmith", "The Kinks", "Faces"],
-    clues: ["British rock veterans celebrating over six decades together.", "Lead single from the 1981 album 'Tattoo You'.", "Opens with Keith Richards' signature open-G guitar riff."],
-    fact: "Microsoft reportedly paid $3 million to use it to launch Windows 95." },
-  { id: 17, cat: "Classic Rock", artist: "U2", song: "Where the Streets Have No Name",
-    options: ["U2", "Simple Minds", "The Police", "R.E.M."],
-    clues: ["Opening track from the 1987 album 'The Joshua Tree'.", "Built on The Edge's shimmering, delay-heavy guitar arpeggio.", "Its music video was famously shot on a downtown LA rooftop."],
-    fact: "Producer Brian Eno almost erased the multi-track tape out of frustration during mixing." },
-  { id: 18, cat: "Classic Rock", artist: "Tom Petty", song: "Free Fallin'",
-    options: ["Tom Petty", "Bruce Springsteen", "John Mellencamp", "Jackson Browne"],
-    clues: ["Lead single from the 1989 solo album 'Full Moon Fever'.", "Co-written and produced with Jeff Lynne of ELO.", "Mentions Ventura Boulevard and Reseda."],
-    fact: "Tom Petty and Jeff Lynne wrote the song in just a few hours as a joke." },
-  { id: 19, cat: "Classic Rock", artist: "Bruce Springsteen", song: "Born to Run",
-    options: ["Bruce Springsteen", "Bob Seger", "Billy Joel", "Dire Straits"],
-    clues: ["1975 anthem from 'The Boss' and the E Street Band.", "Took over six months to record in the studio.", "Features a legendary saxophone solo by Clarence Clemons."],
-    fact: "It is New Jersey's unofficial state rock anthem." },
-  { id: 20, cat: "Classic Rock", artist: "Journey", song: "Don't Stop Believin'",
-    options: ["Journey", "Foreigner", "REO Speedwagon", "Survivor"],
-    clues: ["1981 arena rock staple driven by a bright piano intro.", "Vocals delivered by Steve Perry.", "Tells the story of a 'small town girl' and a 'city boy'."],
-    fact: "There is no actual 'South Detroit'—it's actually Windsor, Ontario across the river!" },
-
-  // 90s / 2000s
-  { id: 21, cat: "90s/2000s", artist: "Pearl Jam", song: "Even Flow",
-    options: ["Pearl Jam", "Alice in Chains", "Soundgarden", "Stone Temple Pilots"],
-    clues: ["Seattle grunge staple from the 1991 debut album 'Ten'.", "Fronted by Eddie Vedder.", "Its guitar riff drives one of the most iconic 90s rock choruses."],
-    fact: "Even Flow was inspired by a homeless Vietnam veteran who lived near the band's studio." },
-  { id: 22, cat: "90s/2000s", artist: "The White Stripes", song: "Seven Nation Army",
-    options: ["The White Stripes", "The Black Keys", "Franz Ferdinand", "Interpol"],
-    clues: ["Detroit rock duo consisting of Jack and Meg White.", "2003 hit famous as a worldwide stadium chant.", "That 'bassline' is actually a semi-hollow guitar run through a pitch shifter."],
-    fact: "The song's title came from how Jack White mispronounced 'Salvation Army' as a kid." },
-  { id: 23, cat: "90s/2000s", artist: "Nirvana", song: "Smells Like Teen Spirit",
-    options: ["Nirvana", "Mudhoney", "Screaming Trees", "Hole"],
-    clues: ["1991 track that launched alternative rock into the mainstream.", "Four-chord grunge anthem fronted by Kurt Cobain.", "Title came from a friend's graffiti about a brand of deodorant."],
-    fact: "Nevermind famously knocked Michael Jackson's 'Dangerous' off the #1 spot on the Billboard 200." },
-  { id: 24, cat: "90s/2000s", artist: "Foo Fighters", song: "Everlong",
-    options: ["Foo Fighters", "Queens of the Stone Age", "Audioslave", "Incubus"],
-    clues: ["1997 single from the album 'The Colour and the Shape'.", "Led by Dave Grohl.", "Known for its urgent, palm-muted drop-D guitar riff."],
-    fact: "Dave Grohl wrote the riff in about 45 minutes in a studio in Virginia." },
-  { id: 25, cat: "90s/2000s", artist: "The Killers", song: "Mr. Brightside",
-    options: ["The Killers", "The Strokes", "Arctic Monkeys", "Muse"],
-    clues: ["2003 debut single from a Las Vegas rock band.", "Has spent hundreds of weeks on the UK Singles Chart.", "Opens with 'Coming out of my cage...'"],
-    fact: "It was the very first song Brandon Flowers and Dave Keuning ever wrote together." },
-  { id: 26, cat: "90s/2000s", artist: "Green Day", song: "Basket Case",
-    options: ["Green Day", "The Offspring", "Bad Religion", "Rancid"],
-    clues: ["California punk trio's breakout 1994 hit from 'Dookie'.", "About Billie Joe Armstrong's struggles with anxiety and panic attacks.", "Opens with an unmistakable palm-muted power chord progression."],
-    fact: "The music video was filmed inside an abandoned mental hospital in California." },
-  { id: 27, cat: "90s/2000s", artist: "Red Hot Chili Peppers", song: "Under the Bridge",
-    options: ["Red Hot Chili Peppers", "Jane's Addiction", "Faith No More", "Primus"],
-    clues: ["1992 ballad from 'Blood Sugar Sex Magik'.", "Written by Anthony Kiedis about feeling isolated in Los Angeles.", "Features a sparkling, clean guitar intro by John Frusciante."],
-    fact: "Kiedis almost didn't show the lyrics to the band because he thought they were too soft." },
-  { id: 28, cat: "90s/2000s", artist: "Oasis", song: "Wonderwall",
-    options: ["Oasis", "Blur", "The Verve", "Pulp"],
-    clues: ["1995 Britpop anthem from Manchester brothers Liam and Noel Gallagher.", "From the album '(What's the Story) Morning Glory?'.", "Perhaps the most requested acoustic guitar song at parties ever."],
-    fact: "The title references George Harrison's 1968 solo album 'Wonderwall Music'." },
-  { id: 29, cat: "90s/2000s", artist: "Weezer", song: "Say It Ain't So",
-    options: ["Weezer", "Cake", "Pavement", "Jimmy Eat World"],
-    clues: ["From the iconic 1994 'Blue Album'.", "Written by Rivers Cuomo after finding a bottle of beer in his fridge.", "Alternates between mellow clean verses and loud distorted choruses."],
-    fact: "It became one of the defining alt-rock tracks of the 1990s." },
-  { id: 30, cat: "90s/2000s", artist: "Blink-182", song: "All the Small Things",
-    options: ["Blink-182", "New Found Glory", "Good Charlotte", "Yellowcard"],
-    clues: ["1999 pop-punk hit from the album 'Enema of the State'.", "Its music video famously parodied boy bands like Backstreet Boys and NSYNC.", "Known for its catchy 'na-na-na-na' bridge."],
-    fact: "The song became Blink-182's highest-charting US single." }
-];
-
-const STORAGE_KEY = "ntn_band_trivia_played_ids_v1";
-const KEYS = ["A", "B", "C", "D"];
-const CLUE_POINTS = [1000, 700, 400];
-
-let selectedCat = "All";
-let selectedLen = 5;
-let roundTracks = [];
-let qIndex = 0;
-let score = 0;
-let streak = 0;
-let bestStreak = 0;
-let correctCount = 0;
-let currentClueIdx = 0;
-let viewingClueIdx = 0;
-let timeLeft = 20;
-let timerId = null;
-let answered = false;
-
-const audioEl = document.getElementById("trivia-audio");
-const playBtn = document.getElementById("play-preview-btn");
-const statusEl = document.getElementById("preview-status");
-
-function getPlayedIds() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  } catch { return []; }
-}
-
-function savePlayedId(id) {
-  const ids = getPlayedIds();
-  if (!ids.includes(id)) {
-    ids.push(id);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  }
-  updatePoolStatus();
-}
-
-function updatePoolStatus() {
-  const ids = getPlayedIds();
-  document.getElementById("pool-text").textContent = `${ids.length} / ${TRACK_BANK.length} Played`;
-}
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function showScreen(id) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-}
-
-function updateHud() {
-  document.getElementById("hud-score").textContent = `${score.toLocaleString()} PTS`;
-  document.getElementById("hud-streak").textContent = `🔥 x${Math.max(1, streak)}`;
-}
-
-// Start screen pills
-document.querySelectorAll("#cat-group .opt-pill").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#cat-group .opt-pill").forEach(b => b.classList.remove("selected"));
-    btn.classList.add("selected");
-    selectedCat = btn.dataset.cat;
-  });
-});
-
-document.querySelectorAll("#len-group .opt-pill").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#len-group .opt-pill").forEach(b => b.classList.remove("selected"));
-    btn.classList.add("selected");
-    selectedLen = Number(btn.dataset.len);
-  });
-});
-
-document.getElementById("reset-pool-btn").addEventListener("click", () => {
-  localStorage.removeItem(STORAGE_KEY);
-  updatePoolStatus();
-});
-
-document.getElementById("start-btn").addEventListener("click", startGame);
-document.getElementById("play-again-btn").addEventListener("click", () => {
-  stopAudio();
-  updatePoolStatus();
-  showScreen("screen-start");
-});
-
-function startGame() {
-  const pool = selectedCat === "All"
-    ? TRACK_BANK
-    : TRACK_BANK.filter(t => t.cat === selectedCat);
-
-  const playedIds = getPlayedIds();
-  const unplayed = shuffle(pool.filter(t => !playedIds.includes(t.id)));
-  const alreadyPlayed = shuffle(pool.filter(t => playedIds.includes(t.id)));
-  const ordered = [...unplayed, ...alreadyPlayed];
-
-  roundTracks = ordered.slice(0, Math.min(selectedLen, ordered.length));
-  qIndex = 0;
-  score = 0;
-  streak = 0;
-  bestStreak = 0;
-  correctCount = 0;
-  updateHud();
-  showScreen("screen-game");
-  loadQuestion();
-}
-
-function stopAudio() {
-  audioEl.pause();
-  audioEl.currentTime = 0;
-}
-
-async function loadTrackPreview(track) {
-  stopAudio();
-  audioEl.src = "";
-  playBtn.disabled = true;
-  playBtn.textContent = "⏳ Loading Clip...";
-  statusEl.textContent = "Fetching 30s iTunes preview...";
-
-  const query = encodeURIComponent(`${track.artist} ${track.song}`);
-  try {
-    const res = await fetch(`https://itunes.apple.com/search?term=${query}&entity=song&limit=1`);
-    const data = await res.json();
-
-    if (data.results && data.results.length > 0 && data.results[0].previewUrl) {
-      audioEl.src = data.results[0].previewUrl;
-      playBtn.disabled = false;
-      playBtn.textContent = "▶ Play 30s Clip";
-      statusEl.textContent = "Clip ready — tap to play";
-    } else {
-      playBtn.textContent = "Clip Unavailable";
-      statusEl.textContent = "No iTunes preview found for this track.";
-    }
-  } catch (err) {
-    playBtn.textContent = "Clip Blocked";
-    statusEl.textContent = "Preview blocked here—open on GitHub Pages / Safari.";
-  }
-}
-
-playBtn.addEventListener("click", () => {
-  if (!audioEl.src) return;
-  if (audioEl.paused) {
-    audioEl.play()
-      .then(() => {
-        playBtn.textContent = "⏸ Pause Clip";
-        statusEl.textContent = "Playing 30s preview...";
-      })
-      .catch(() => {
-        statusEl.textContent = "Tap again or check media volume.";
-      });
-  } else {
-    audioEl.pause();
-    playBtn.textContent = "▶ Resume Clip";
-    statusEl.textContent = "Paused";
-  }
-});
-
-audioEl.addEventListener("ended", () => {
-  playBtn.textContent = "↻ Replay Clip";
-  statusEl.textContent = "Clip finished";
-});
-
-function renderClueUI() {
-  const track = roundTracks[qIndex];
-  document.getElementById("clue-text").textContent = track.clues[viewingClueIdx];
-  document.getElementById("q-value").textContent = `Worth: ${CLUE_POINTS[currentClueIdx].toLocaleString()} pts`;
-
-  for (let i = 0; i < 3; i++) {
-    const pip = document.getElementById(`pip-${i}`);
-    pip.disabled = i > currentClueIdx;
-    pip.classList.toggle("unlocked", i <= currentClueIdx);
-    pip.classList.toggle("active", i === viewingClueIdx);
-  }
-  document.getElementById("next-clue-btn").disabled = answered || currentClueIdx >= 2;
-}
-
-document.querySelectorAll(".pip").forEach(pip => {
-  pip.addEventListener("click", () => {
-    const idx = Number(pip.dataset.pip);
-    if (idx <= currentClueIdx) {
-      viewingClueIdx = idx;
-      renderClueUI();
-    }
-  });
-});
-
-function revealNextClue() {
-  if (answered || currentClueIdx >= 2) return;
-  currentClueIdx++;
-  viewingClueIdx = currentClueIdx;
-  renderClueUI();
-}
-
-document.getElementById("next-clue-btn").addEventListener("click", revealNextClue);
-
-function loadQuestion() {
-  clearInterval(timerId);
-  answered = false;
-  currentClueIdx = 0;
-  viewingClueIdx = 0;
-  timeLeft = 20;
-
-  const track = roundTracks[qIndex];
-  savePlayedId(track.id);
-
-  document.getElementById("q-progress").textContent = `Question ${qIndex + 1} / ${roundTracks.length}`;
-  document.getElementById("q-timer").textContent = `${timeLeft}s`;
-  document.getElementById("timer-bar").style.width = "100%";
-  document.getElementById("feedback-box").classList.remove("show");
-
-  renderClueUI();
-  loadTrackPreview(track);
-
-  const shuffledOptions = shuffle(track.options);
-  const container = document.getElementById("answers-container");
-  container.innerHTML = "";
-  shuffledOptions.forEach((opt, i) => {
-    const btn = document.createElement("button");
-    btn.className = "ans-btn";
-    btn.dataset.band = opt;
-    btn.innerHTML = `<span class="ans-key">${KEYS[i]}</span><span>${opt}</span>`;
-    btn.addEventListener("click", () => submitAnswer(opt, btn));
-    container.appendChild(btn);
-  });
-
-  timerId = setInterval(() => {
-    timeLeft--;
-    document.getElementById("q-timer").textContent = `${Math.max(0, timeLeft)}s`;
-    document.getElementById("timer-bar").style.width = `${(Math.max(0, timeLeft) / 20) * 100}%`;
-
-    if (timeLeft === 13 && currentClueIdx < 1) revealNextClue();
-    if (timeLeft === 6 && currentClueIdx < 2) revealNextClue();
-
-    if (timeLeft <= 0) {
-      clearInterval(timerId);
-      submitAnswer(null, null);
-    }
-  }, 1000);
-}
-
-function submitAnswer(choice, clickedBtn) {
-  if (answered) return;
-  answered = true;
-  clearInterval(timerId);
-
-  const track = roundTracks[qIndex];
-  const isCorrect = choice === track.artist;
-
-  document.querySelectorAll(".ans-btn").forEach(btn => {
-    btn.disabled = true;
-    if (btn.dataset.band === track.artist) {
-      btn.classList.add("correct");
-    } else if (btn === clickedBtn) {
-      btn.classList.add("wrong");
-    } else {
-      btn.classList.add("dim");
-    }
-  });
-
-  document.getElementById("next-clue-btn").disabled = true;
-
-  const fbTitle = document.getElementById("fb-title");
-  if (isCorrect) {
-    streak++;
-    bestStreak = Math.max(bestStreak, streak);
-    correctCount++;
-    const mult = Math.min(3, 1 + (streak - 1) * 0.25);
-    const earned = Math.round(CLUE_POINTS[currentClueIdx] * mult);
-    score += earned;
-    fbTitle.textContent = `✅ Correct! +${earned.toLocaleString()} pts — "${track.song}"`;
-    fbTitle.style.color = "var(--green)";
-  } else {
-    streak = 0;
-    fbTitle.textContent = choice === null
-      ? `⏰ Time's up! It was ${track.artist} — "${track.song}"`
-      : `❌ Wrong! It was ${track.artist} — "${track.song}"`;
-    fbTitle.style.color = "var(--red)";
-  }
-
-  document.getElementById("fb-fact").textContent = track.fact;
-  document.getElementById("feedback-box").classList.add("show");
-  updateHud();
-}
-
-document.getElementById("next-q-btn").addEventListener("click", () => {
-  qIndex++;
-  if (qIndex < roundTracks.length) {
-    loadQuestion();
-  } else {
-    finishGame();
-  }
-});
-
-function finishGame() {
-  stopAudio();
-  showScreen("screen-end");
-  const handle = (document.getElementById("player-handle").value || "RAY").trim().toUpperCase().slice(0, 10);
-  const acc = Math.round((correctCount / roundTracks.length) * 100);
-
-  document.getElementById("final-score").textContent = `${score.toLocaleString()} PTS`;
-  document.getElementById("stat-correct").textContent = `${correctCount}/${roundTracks.length}`;
-  document.getElementById("stat-streak").textContent = `${bestStreak}`;
-  document.getElementById("stat-acc").textContent = `${acc}%`;
-
-  const board = [
-    { name: "BARFLY99", pts: Math.round(roundTracks.length * 820), me: false },
-    { name: "GORD_FAN", pts: Math.round(roundTracks.length * 690), me: false },
-    { name: "DUKE_ON", pts: Math.round(roundTracks.length * 540), me: false },
-    { name: handle, pts: score, me: true }
-  ].sort((a, b) => b.pts - a.pts);
-
-  const list = document.getElementById("leaderboard-list");
-  list.innerHTML = "";
-  board.forEach((p, idx) => {
-    const row = document.createElement("div");
-    row.className = `lb-row${p.me ? " me" : ""}`;
-    row.innerHTML = `<span>#${idx + 1} ${p.name}</span><span>${p.pts.toLocaleString()} pts</span>`;
-    list.appendChild(row);
-  });
-}
-
-// Keyboard shortcuts
-document.addEventListener("keydown", (e) => {
-  if (!document.getElementById("screen-game").classList.contains("active")) return;
-  const key = e.key.toUpperCase();
-  if (key === "H") revealNextClue();
-  if (["A", "B", "C", "D"].includes(key)) {
-    const btn = document.querySelectorAll(".ans-btn")[KEYS.indexOf(key)];
-    if (btn && !btn.disabled) btn.click();
-  }
-  if (["1", "2", "3", "4"].includes(key)) {
-    const btn = document.querySelectorAll(".ans-btn")[Number(key) - 1];
-    if (btn && !btn.disabled) btn.click();
-  }
-});
-
-updatePoolStatus();
-</script>
-</body>
-</html>
+    font-
