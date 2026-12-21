@@ -645,4 +645,389 @@ const TRACK_BANK = [
     fact: "It became one of the defining alt-rock tracks of the 1990s." },
   { id: 30, cat: "90s/2000s", artist: "Blink-182", song: "All the Small Things",
     options: ["Blink-182", "New Found Glory", "Good Charlotte", "Yellowcard"],
-    clues: ["1999 pop-punk hit from the album
+    clues: ["1999 pop-punk hit from the album 'Enema of the State'.", "Its music video famously parodied boy bands like Backstreet Boys and NSYNC.", "Known for its catchy 'na-na-na-na' bridge."],
+    fact: "The song became Blink-182's highest-charting US single." }
+];
+
+const STORAGE_KEY = "ntn_band_trivia_played_ids_v1";
+const KEYS = ["A", "B", "C", "D"];
+const CLUE_POINTS = [1000, 700, 400];
+
+let selectedCat = "All";
+let selectedLen = 5;
+let roundTracks = [];
+let qIndex = 0;
+let score = 0;
+let streak = 0;
+let bestStreak = 0;
+let correctCount = 0;
+let currentClueIdx = 0;
+let viewingClueIdx = 0;
+let timeLeft = 20;
+let timerId = null;
+let answered = false;
+
+const audioEl = document.getElementById("trivia-audio");
+const playBtn = document.getElementById("play-preview-btn");
+const statusEl = document.getElementById("preview-status");
+
+const SILENT_AUDIO = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+const previewCache = {};
+
+function unlockAudio() {
+  audioEl.src = SILENT_AUDIO;
+  audioEl.play().then(() => audioEl.pause()).catch(() => {});
+}
+
+async function prefetchPreview(track) {
+  if (!track || previewCache[track.id]) return;
+  const query = encodeURIComponent(`${track.artist} ${track.song}`);
+  try {
+    const res = await fetch(`https://itunes.apple.com/search?term=${query}&entity=song&limit=1`);
+    const data = await res.json();
+    if (data.results && data.results.length > 0 && data.results[0].previewUrl) {
+      previewCache[track.id] = data.results[0].previewUrl;
+    }
+  } catch {}
+}
+
+function getPlayedIds() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+  catch { return []; }
+}
+
+function savePlayedId(id) {
+  const ids = getPlayedIds();
+  if (!ids.includes(id)) {
+    ids.push(id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+  }
+  updatePoolStatus();
+}
+
+function updatePoolStatus() {
+  const ids = getPlayedIds();
+  document.getElementById("pool-text").textContent = `${ids.length} / ${TRACK_BANK.length} Played`;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function updateHud() {
+  document.getElementById("hud-score").textContent = `${score.toLocaleString()} PTS`;
+  document.getElementById("hud-streak").textContent = `🔥 x${Math.max(1, streak)}`;
+}
+
+document.querySelectorAll("#cat-group .opt-pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#cat-group .opt-pill").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    selectedCat = btn.dataset.cat;
+  });
+});
+
+document.querySelectorAll("#len-group .opt-pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#len-group .opt-pill").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    selectedLen = Number(btn.dataset.len);
+  });
+});
+
+document.getElementById("reset-pool-btn").addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_KEY);
+  updatePoolStatus();
+});
+
+document.getElementById("start-btn").addEventListener("click", startGame);
+document.getElementById("play-again-btn").addEventListener("click", () => {
+  stopAudio();
+  updatePoolStatus();
+  showScreen("screen-start");
+});
+
+function startGame() {
+  unlockAudio();
+  const pool = selectedCat === "All"
+    ? TRACK_BANK
+    : TRACK_BANK.filter(t => t.cat === selectedCat);
+
+  const playedIds = getPlayedIds();
+  const unplayed = shuffle(pool.filter(t => !playedIds.includes(t.id)));
+  const alreadyPlayed = shuffle(pool.filter(t => playedIds.includes(t.id)));
+  const ordered = [...unplayed, ...alreadyPlayed];
+
+  roundTracks = ordered.slice(0, Math.min(selectedLen, ordered.length));
+  qIndex = 0;
+  score = 0;
+  streak = 0;
+  bestStreak = 0;
+  correctCount = 0;
+  updateHud();
+  showScreen("screen-game");
+  loadQuestion();
+}
+
+function stopAudio() {
+  audioEl.pause();
+  audioEl.currentTime = 0;
+}
+
+async function loadTrackPreview(track) {
+  stopAudio();
+  playBtn.disabled = true;
+  playBtn.textContent = "⏳ Loading Clip...";
+  statusEl.textContent = "Fetching 30s iTunes preview...";
+
+  // Prefetch the next track in the background
+  if (roundTracks[qIndex + 1]) {
+    prefetchPreview(roundTracks[qIndex + 1]);
+  }
+
+  let previewUrl = previewCache[track.id];
+  if (!previewUrl) {
+    const query = encodeURIComponent(`${track.artist} ${track.song}`);
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${query}&entity=song&limit=1`);
+      const data = await res.json();
+      if (data.results && data.results.length > 0 && data.results[0].previewUrl) {
+        previewUrl = data.results[0].previewUrl;
+        previewCache[track.id] = previewUrl;
+      }
+    } catch (err) {
+      playBtn.textContent = "Clip Blocked";
+      statusEl.textContent = "Preview blocked here—open on GitHub Pages / Safari.";
+      return;
+    }
+  }
+
+  if (previewUrl) {
+    audioEl.src = previewUrl;
+    playBtn.disabled = false;
+    audioEl.play()
+      .then(() => {
+        playBtn.textContent = "⏸ Pause Clip";
+        statusEl.textContent = "Playing 30s preview...";
+      })
+      .catch(() => {
+        playBtn.textContent = "▶ Play 30s Clip";
+        statusEl.textContent = "Autoplay blocked — tap to play";
+      });
+  } else {
+    playBtn.textContent = "Clip Unavailable";
+    statusEl.textContent = "No iTunes preview found for this track.";
+  }
+}
+
+playBtn.addEventListener("click", () => {
+  if (!audioEl.src) return;
+  if (audioEl.paused) {
+    audioEl.play()
+      .then(() => {
+        playBtn.textContent = "⏸ Pause Clip";
+        statusEl.textContent = "Playing 30s preview...";
+      })
+      .catch(() => {
+        statusEl.textContent = "Tap again or check media volume.";
+      });
+  } else {
+    audioEl.pause();
+    playBtn.textContent = "▶ Resume Clip";
+    statusEl.textContent = "Paused";
+  }
+});
+
+audioEl.addEventListener("ended", () => {
+  playBtn.textContent = "↻ Replay Clip";
+  statusEl.textContent = "Clip finished";
+});
+
+function renderClueUI() {
+  const track = roundTracks[qIndex];
+  document.getElementById("clue-text").textContent = track.clues[viewingClueIdx];
+  document.getElementById("q-value").textContent = `Worth: ${CLUE_POINTS[currentClueIdx].toLocaleString()} pts`;
+
+  for (let i = 0; i < 3; i++) {
+    const pip = document.getElementById(`pip-${i}`);
+    pip.disabled = i > currentClueIdx;
+    pip.classList.toggle("unlocked", i <= currentClueIdx);
+    pip.classList.toggle("active", i === viewingClueIdx);
+  }
+  document.getElementById("next-clue-btn").disabled = answered || currentClueIdx >= 2;
+}
+
+document.querySelectorAll(".pip").forEach(pip => {
+  pip.addEventListener("click", () => {
+    const idx = Number(pip.dataset.pip);
+    if (idx <= currentClueIdx) {
+      viewingClueIdx = idx;
+      renderClueUI();
+    }
+  });
+});
+
+function revealNextClue() {
+  if (answered || currentClueIdx >= 2) return;
+  currentClueIdx++;
+  viewingClueIdx = currentClueIdx;
+  renderClueUI();
+}
+
+document.getElementById("next-clue-btn").addEventListener("click", revealNextClue);
+
+function loadQuestion() {
+  clearInterval(timerId);
+  answered = false;
+  currentClueIdx = 0;
+  viewingClueIdx = 0;
+  timeLeft = 20;
+
+  const track = roundTracks[qIndex];
+  savePlayedId(track.id);
+
+  document.getElementById("q-progress").textContent = `Question ${qIndex + 1} / ${roundTracks.length}`;
+  document.getElementById("q-timer").textContent = `${timeLeft}s`;
+  document.getElementById("timer-bar").style.width = "100%";
+  document.getElementById("feedback-box").classList.remove("show");
+
+  renderClueUI();
+  loadTrackPreview(track);
+
+  const shuffledOptions = shuffle(track.options);
+  const container = document.getElementById("answers-container");
+  container.innerHTML = "";
+  shuffledOptions.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "ans-btn";
+    btn.dataset.band = opt;
+    btn.innerHTML = `<span class="ans-key">${KEYS[i]}</span><span>${opt}</span>`;
+    btn.addEventListener("click", () => submitAnswer(opt, btn));
+    container.appendChild(btn);
+  });
+
+  timerId = setInterval(() => {
+    timeLeft--;
+    document.getElementById("q-timer").textContent = `${Math.max(0, timeLeft)}s`;
+    document.getElementById("timer-bar").style.width = `${(Math.max(0, timeLeft) / 20) * 100}%`;
+
+    if (timeLeft === 13 && currentClueIdx < 1) revealNextClue();
+    if (timeLeft === 6 && currentClueIdx < 2) revealNextClue();
+
+    if (timeLeft <= 0) {
+      clearInterval(timerId);
+      submitAnswer(null, null);
+    }
+  }, 1000);
+}
+
+function submitAnswer(choice, clickedBtn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerId);
+
+  const track = roundTracks[qIndex];
+  const isCorrect = choice === track.artist;
+
+  document.querySelectorAll(".ans-btn").forEach(btn => {
+    btn.disabled = true;
+    if (btn.dataset.band === track.artist) {
+      btn.classList.add("correct");
+    } else if (btn === clickedBtn) {
+      btn.classList.add("wrong");
+    } else {
+      btn.classList.add("dim");
+    }
+  });
+
+  document.getElementById("next-clue-btn").disabled = true;
+
+  const fbTitle = document.getElementById("fb-title");
+  if (isCorrect) {
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    correctCount++;
+    const mult = Math.min(3, 1 + (streak - 1) * 0.25);
+    const earned = Math.round(CLUE_POINTS[currentClueIdx] * mult);
+    score += earned;
+    fbTitle.textContent = `✅ Correct! +${earned.toLocaleString()} pts — "${track.song}"`;
+    fbTitle.style.color = "var(--green)";
+  } else {
+    streak = 0;
+    fbTitle.textContent = choice === null
+      ? `⏰ Time's up! It was ${track.artist} — "${track.song}"`
+      : `❌ Wrong! It was ${track.artist} — "${track.song}"`;
+    fbTitle.style.color = "var(--red)";
+  }
+
+  document.getElementById("fb-fact").textContent = track.fact;
+  document.getElementById("feedback-box").classList.add("show");
+  updateHud();
+}
+
+document.getElementById("next-q-btn").addEventListener("click", () => {
+  unlockAudio();
+  qIndex++;
+  if (qIndex < roundTracks.length) {
+    loadQuestion();
+  } else {
+    finishGame();
+  }
+});
+
+function finishGame() {
+  stopAudio();
+  showScreen("screen-end");
+  const handle = (document.getElementById("player-handle").value || "RAY").trim().toUpperCase().slice(0, 10);
+  const acc = Math.round((correctCount / roundTracks.length) * 100);
+
+  document.getElementById("final-score").textContent = `${score.toLocaleString()} PTS`;
+  document.getElementById("stat-correct").textContent = `${correctCount}/${roundTracks.length}`;
+  document.getElementById("stat-streak").textContent = `${bestStreak}`;
+  document.getElementById("stat-acc").textContent = `${acc}%`;
+
+  const board = [
+    { name: "BARFLY99", pts: Math.round(roundTracks.length * 820), me: false },
+    { name: "GORD_FAN", pts: Math.round(roundTracks.length * 690), me: false },
+    { name: "DUKE_ON", pts: Math.round(roundTracks.length * 540), me: false },
+    { name: handle, pts: score, me: true }
+  ].sort((a, b) => b.pts - a.pts);
+
+  const list = document.getElementById("leaderboard-list");
+  list.innerHTML = "";
+  board.forEach((p, idx) => {
+    const row = document.createElement("div");
+    row.className = `lb-row${p.me ? " me" : ""}`;
+    row.innerHTML = `<span>#${idx + 1} ${p.name}</span><span>${p.pts.toLocaleString()} pts</span>`;
+    list.appendChild(row);
+  });
+}
+
+document.addEventListener("keydown", (e) => {
+  if (!document.getElementById("screen-game").classList.contains("active")) return;
+  const key = e.key.toUpperCase();
+  if (key === "H") revealNextClue();
+  if (["A", "B", "C", "D"].includes(key)) {
+    const btn = document.querySelectorAll(".ans-btn")[KEYS.indexOf(key)];
+    if (btn && !btn.disabled) btn.click();
+  }
+  if (["1", "2", "3", "4"].includes(key)) {
+    const btn = document.querySelectorAll(".ans-btn")[Number(key) - 1];
+    if (btn && !btn.disabled) btn.click();
+  }
+});
+
+updatePoolStatus();
+</script>
+</body>
+</html>
