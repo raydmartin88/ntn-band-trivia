@@ -1,0 +1,222 @@
+# Songs for the "Rays Picks" category. One per line: Artist - Song
+# A line in [brackets] sets where new songs are filed if the artist isn't already known.
+[Country]
+Morgan Wallen - 7 Summers
+Dolly Parton - Jolene
+Little Big Town - Pontoon
+Brad Paisley - Old Alabama
+Jason Aldean - Dirt Road Anthem
+Jason Aldean - You Make It Easy
+Eric Church - Drink In My Hand
+Eric Church - Hell Of A View
+Blake Shelton - Boys 'Round Here
+George Strait - I Got A Car
+George Strait - Give It All We Got Tonight
+George Strait - All My Ex's Live In Texas
+George Strait - Amarillo By Morning
+George Strait - Ocean Front Property
+Dierks Bentley - Somewhere On A Beach
+Alan Jackson - Chattahoochee
+Alan Jackson - Don't Rock the Jukebox
+Alan Jackson - It's Five O'Clock Somewhere
+Alan Jackson - Livin' On Love
+Kenny Chesney - Don't Blink
+Kenny Chesney - She's Got It All
+Kenny Chesney - Summertime
+Kenny Chesney - Anything But Mine
+Kenny Chesney - No Shoes, No Shirt, No Problems
+Kenny Chesney - Living in Fast Forward
+Kenny Chesney - When the Sun Goes Down
+Kenny Chesney - Beer In Mexico
+Kenny Chesney - American Kids
+Kenny Chesney - Boston
+Kenny Chesney - Out Last Night
+Kenny Chesney - Somewhere With You
+Kenny Chesney - Reality
+Kenny Chesney - Don't Happen Twice
+Kenny Chesney - All the Pretty Girls
+Kenny Chesney - The Good Stuff
+Kenny Chesney - Pirate Flag
+Kenny Chesney - Young
+Kenny Chesney - Get Along
+Kenny Chesney - Coastal
+Kenny Chesney - Everyone She Knows
+Lainey Wilson - Watermelon Moonshine
+Luke Bryan - One Margarita
+Luke Bryan - Knockin' Boots
+Darius Rucker - Beers And Sunshine
+John Denver - Thank God I'm a Country Boy
+John Denver - Take Me Home, Country Roads
+Luke Combs - Fast Car
+Luke Combs - Beautiful Crazy
+Johnny Cash - Ring of Fire
+Thomas Rhett - Make Me Wanna
+Thomas Rhett - Beer Can't Fix
+Keith Whitley - Don't Close Your Eyes
+Johnny Lee - Lookin' for Love
+Zach Bryan - Nine Ball
+Jon Pardi - Hey California
+Jon Pardi - Heartache Medication
+Jon Pardi - Heartache On The Dance Floor
+Ella Langley - Choosin' Texas
+Ella Langley - you look like you love me
+Midland - Burn Out
+Midland - Drinkin' Problem
+Zach Top - I Never Lie
+Tracy Lawrence - Find Out Who Your Friends Are
+Tracy Lawrence - Time Marches On
+Glen Campbell - Gentle on My Mind
+Brooks & Dunn - That Ain't No Way To Go
+Dwight Yoakam - A Thousand Miles from Nowhere
+Brothers Osborne - It Ain't My Fault
+David Lee Murphy - Dust on the Bottle
+Waylon Jennings - Are You Sure Hank Done It This Way
+[Classic Rock]
+Fleetwood Mac - Go Your Own Way
+Tom Petty - Free Fallin'
+Creedence Clearwater Revival - Bad Moon Rising
+Creedence Clearwater Revival - Up Around The Bend
+Creedence Clearwater Revival - Down On The Corner
+Creedence Clearwater Revival - Born On The Bayou
+Elton John - Rocket Man
+Elton John - Bennie And The Jets
+Harry Chapin - Cat's in the Cradle
+The Beatles - Here Comes The Sun
+The Beatles - Blackbird
+The Beatles - Hey Jude
+Bruce Springsteen - Glory Days
+Bruce Springsteen - Growin' Up
+Bruce Springsteen - Thunder Road
+Bruce Springsteen - Born to Run
+Bruce Springsteen - Blinded By The Light
+Aerosmith - Sweet Emotion
+Aerosmith - Janie's Got a Gun
+Styx - Come Sail Away
+Boston - More Than a Feeling
+Kansas - Carry on Wayward Son
+Eagles - Lyin' Eyes
+Eagles - Take It Easy
+Eagles - I Can't Tell You Why
+Lynyrd Skynyrd - Call Me The Breeze
+Lynyrd Skynyrd - Simple Man
+Lynyrd Skynyrd - That Smell
+Steely Dan - My Old School
+Bob Seger - Night Moves
+The Marshall Tucker Band - Heard It in a Love Song
+The Marshall Tucker Band - Can't You See
+Dire Straits - Money for Nothing
+ZZ Top - Gimme All Your Lovin'
+Ambrosia - How Much I Feel
+Chicago - I'm a Man
+Chicago - 25 or 6 to 4
+The Band - Atlantic City
+Ten Years After - I'd Love to Change the World
+George Thorogood - One Bourbon, One Scotch, One Beer
+AC/DC - Thunderstruck
+AC/DC - Hells Bells
+The Doors - L.A. Woman
+Van Halen - Dance the Night Away
+10cc - I'm Not In Love
+Dr. Hook - The Cover of Rolling Stone
+Player - Baby Come Back
+Ace - How Long
+[80s Rock]
+The Police - Roxanne
+The Police - Message In A Bottle
+Duran Duran - Hungry Like the Wolf
+Guns N' Roses - Paradise City
+John Mellencamp - Hurts So Good
+John Mellencamp - Ain't Even Done With The Night
+38 Special - Second Chance
+38 Special - Caught Up In You
+Talking Heads - Life During Wartime
+Daryl Hall & John Oates - Out of Touch
+Daryl Hall & John Oates - Las Vegas Turnaround
+[90s/2000s]
+Nirvana - Come As You Are
+Oasis - Wonderwall
+Oasis - Champagne Supernova
+Sublime - Santeria
+Weezer - Buddy Holly
+Weezer - Beverly Hills
+Weezer - Say It Ain't So
+Radiohead - Creep
+Foo Fighters - Learn to Fly
+Pearl Jam - Better Man
+Will Smith - Wild Wild West
+Will Smith - Gettin' Jiggy Wit It
+Sugar Ray - Fly
+Marcy Playground - Sex & Candy
+Blind Melon - No Rain
+R.E.M. - Losing My Religion
+Counting Crows - Mr. Jones
+Vanilla Ice - Ice Ice Baby
+Goo Goo Dolls - Iris
+Spin Doctors - Two Princes
+Collective Soul - Shine
+Matchbox Twenty - 3AM
+The Notorious B.I.G. - Mo Money Mo Problems
+New Radicals - You Get What You Give
+Red Hot Chili Peppers - Soul to Squeeze
+Blur - Song 2
+[Canadian Rock]
+The Tragically Hip - Bobcaygeon
+The Tragically Hip - Ahead By A Century
+The Tragically Hip - New Orleans Is Sinking
+The Tragically Hip - Little Bones
+The Tragically Hip - Locked In The Trunk Of A Car
+The Tragically Hip - Poets
+The Tragically Hip - Gift Shop
+The Tragically Hip - Three Pistols
+Barenaked Ladies - It's All Been Done
+Barenaked Ladies - One Week
+Barenaked Ladies - Odds Are
+Barenaked Ladies - Lovers in a Dangerous Time
+Barenaked Ladies - Brian Wilson
+Barenaked Ladies - Call and Answer
+Barenaked Ladies - The Old Apartment
+Our Lady Peace - Superman's Dead
+Our Lady Peace - Naveed
+Our Lady Peace - Clumsy
+Gordon Lightfoot - Sundown
+Gordon Lightfoot - If You Could Read My Mind
+Neil Young - Harvest Moon
+Neil Young - Rockin' In The Free World
+Blue Rodeo - Try
+Blue Rodeo - 5 Days in May
+Blue Rodeo - Diamond Mine
+Blue Rodeo - After the Rain
+Blue Rodeo - Heart Like Mine
+Blue Rodeo - Hasn't Hit Me Yet
+Gob - I Hear You Calling
+Chilliwack - Fly at Night
+Trooper - Two for the Show
+Edward Bear - Close Your Eyes
+Angine de Poitrine - Fabienk
+[Motown]
+Otis Redding - (Sittin' On) the Dock of the Bay
+Stevie Wonder - Higher Ground
+The Temptations - Ain't Too Proud To Beg
+Earth, Wind & Fire - September
+Bill Withers - Lovely Day
+Cornelius Brothers & Sister Rose - Treat Her Like A Lady
+Cornelius Brothers & Sister Rose - Too Late To Turn Back Now
+Maxine Nightingale - Right Back Where We Started From
+Sam & Dave - Soul Man
+Sam & Dave - Hold On, I'm Comin'
+[Oldies]
+Elvis Presley - A Little Less Conversation
+Sammy Davis Jr. - Mr. Bojangles
+Simon & Garfunkel - Cecilia
+Frank Sinatra - Fly Me To The Moon
+The Mamas & The Papas - California Dreamin'
+Van Morrison - Into the Mystic
+Van Morrison - Glad Tidings
+Van Morrison - Caravan
+Tom Jones - She's A Lady
+The Spencer Davis Group - Gimme Some Lovin'
+B.J. Thomas - The Eyes Of A New York Woman
+King Harvest - Dancing in the Moonlight
+The Grass Roots - Sooner or Later
+Looking Glass - Brandy (You're a Fine Girl)
+Billy Joel - Scenes from an Italian Restaurant

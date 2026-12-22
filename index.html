@@ -345,6 +345,7 @@
         <button class="opt-pill" data-cat="Country">Country</button>
         <button class="opt-pill" data-cat="Motown">Motown &amp; Soul</button>
         <button class="opt-pill" data-cat="Oldies">Oldies 50s–70s</button>
+        <button class="opt-pill" data-cat="Rays Picks">⭐ Rays Picks</button>
         <button class="opt-pill full" data-cat="Unlimited">∞ Unlimited (iTunes Live)</button>
       </div>
       <div id="custom-search-wrap" style="display:none; margin-top:8px;">
@@ -425,6 +426,7 @@
       <div class="lb-list" id="host-lb-list"></div>
     </div>
     <button class="btn-primary" id="btn-next-round">NEXT SONG →</button>
+    <button class="btn-secondary" id="btn-auto-pause" style="display:none;">⏸ PAUSE</button>
   </div>
 
   <!-- PLAYER JOIN -->
@@ -685,7 +687,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
         return;
       }
     } else {
-      const pool = selectedCat === "All" ? TRACK_BANK : TRACK_BANK.filter(t => t.cat === selectedCat);
+      const pool = poolFor(selectedCat);
       roundTracks = shuffle(pool).slice(0, Math.min(selectedLen, pool.length));
     }
     qIndex = 0;
@@ -755,6 +757,10 @@ function roundLine(p) {
   return `<div style="font-size:12px; font-weight:600; color:var(--muted);">${parts.join(" • ")}</div>`;
 }
 
+const poolFor = cat => cat === "All" ? TRACK_BANK
+  : cat === "Rays Picks" ? TRACK_BANK.filter(t => t.ray)
+  : TRACK_BANK.filter(t => t.cat === cat);
+
 const songKey = t => `${t.artist}::${t.song}`.toLowerCase();
 
 async function startNextRound() {
@@ -766,7 +772,7 @@ async function startNextRound() {
       return;
     }
   } else {
-    const pool = selectedCat === "All" ? TRACK_BANK : TRACK_BANK.filter(t => t.cat === selectedCat);
+    const pool = poolFor(selectedCat);
     const fresh = pool.filter(t => !usedSongs.has(songKey(t)));
     tracks = shuffle(fresh.length >= selectedLen ? fresh : pool).slice(0, selectedLen);
   }
@@ -1024,10 +1030,51 @@ async function revealRoundBoard() {
   `).join("");
 
   showScreen("screen-host-board");
+  if (!isLast) startAutoNext(roundOver ? NEXT_ROUND_SECS : NEXT_SONG_SECS);
+}
+
+// Hosted games move on by themselves; the host can still skip ahead or pause.
+const NEXT_SONG_SECS = 8;
+const NEXT_ROUND_SECS = 15;
+let autoTimer = null;
+
+function stopAutoNext() {
+  clearInterval(autoTimer);
+  autoTimer = null;
+  document.getElementById("btn-auto-pause").style.display = "none";
+}
+
+function startAutoNext(secs) {
+  stopAutoNext();
+  const btn = document.getElementById("btn-next-round");
+  const pauseBtn = document.getElementById("btn-auto-pause");
+  const label = btn.textContent;
+  let left = secs;
+  let paused = false;
+  const show = () => { btn.textContent = paused ? label : `${label} (${left})`; };
+  pauseBtn.textContent = "⏸ PAUSE";
+  pauseBtn.style.display = "block";
+  pauseBtn.onclick = () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "▶ RESUME" : "⏸ PAUSE";
+    show();
+  };
+  show();
+  autoTimer = setInterval(() => {
+    if (paused) return;
+    left--;
+    show();
+    if (left <= 0) goNext();
+  }, 1000);
 }
 
 document.getElementById("btn-next-round").addEventListener("click", () => {
   unlockAudio();
+  goNext();
+});
+
+function goNext() {
+  stopAutoNext();
   if (qIndex + 1 < roundTracks.length) {
     qIndex++;
     startHostQuestion();
@@ -1042,7 +1089,7 @@ document.getElementById("btn-next-round").addEventListener("click", () => {
   } else {
     showScreen("screen-home");
   }
-});
+}
 
 // ================= DAILY SONG =================
 const DAILY_SAVE = "rays-trivia-daily";

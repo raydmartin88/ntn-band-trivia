@@ -79,8 +79,7 @@ const JUNK = /karaoke|tribute|made famous|in the style of|originally performed|c
 
 // Hand-written songs have no previewUrl, so they survive every rebuild.
 function loadHandWritten() {
-  const src = fs.readFileSync("songs.js", "utf8");
-  return new Function(`${src}\nreturn TRACK_BANK;`)().filter(t => !t.previewUrl);
+  return loadBank().filter(t => !t.previewUrl);
 }
 
 // Alternate takes: "(Live)", "- Remix", "[Demo]" and so on.
@@ -111,6 +110,36 @@ async function search(term, extra = "&limit=50") {
       await sleep(20000 * attempt);
     }
   }
+}
+
+function makeSong(t, cat, id, artistDecoys) {
+  const year = t.releaseDate ? t.releaseDate.slice(0, 4) : "Unknown";
+  const words = t.trackName.split(/\s+/).length;
+  return {
+    id,
+    cat,
+    artist: t.artistName,
+    song: t.trackName,
+    options: [t.artistName, ...artistDecoys],
+    clues: [
+      `Released in ${year} • Genre: ${t.primaryGenreName || cat}`,
+      `Album: "${t.collectionName || "Single"}"`,
+      `Title starts with "${t.trackName[0].toUpperCase()}" (${words} word${words === 1 ? "" : "s"})`
+    ],
+    fact: `"${t.trackName}" by ${t.artistName} (${year}).`,
+    previewUrl: t.previewUrl
+  };
+}
+
+function loadBank() {
+  return new Function(`${fs.readFileSync("songs.js", "utf8")}\nreturn TRACK_BANK;`)();
+}
+
+function saveBank(bank) {
+  // One song per line keeps the download small for phones.
+  const json = `[\n${bank.map(t => JSON.stringify(t)).join(",\n")}\n]`;
+  fs.writeFileSync("songs.json", json + "\n", "utf8");
+  fs.writeFileSync("songs.js", `const TRACK_BANK = ${json};\n`, "utf8");
 }
 
 async function main() {
@@ -164,22 +193,7 @@ async function main() {
       const artistDecoys = shuffle(uniqueArtists.filter(a => a !== t.artistName)).slice(0, 3);
       if (artistDecoys.length < 3) continue;
 
-      const year = t.releaseDate ? t.releaseDate.slice(0, 4) : "Unknown";
-      const words = t.trackName.split(/\s+/).length;
-      finalBank.push({
-        id: idCounter++,
-        cat,
-        artist: t.artistName,
-        song: t.trackName,
-        options: [t.artistName, ...artistDecoys],
-        clues: [
-          `Released in ${year} • Genre: ${t.primaryGenreName || cat}`,
-          `Album: "${t.collectionName || "Single"}"`,
-          `Title starts with "${t.trackName[0].toUpperCase()}" (${words} word${words === 1 ? "" : "s"})`
-        ],
-        fact: `"${t.trackName}" by ${t.artistName} (${year}).`,
-        previewUrl: t.previewUrl
-      });
+      finalBank.push(makeSong(t, cat, idCounter++, artistDecoys));
     }
   }
 
@@ -193,14 +207,15 @@ async function main() {
     throw new Error(`Only ${added} new songs found; keeping the existing song bank.`);
   }
 
-  // One song per line keeps the download small for phones.
-  const json = `[\n${finalBank.map(t => JSON.stringify(t)).join(",\n")}\n]`;
-  fs.writeFileSync("songs.json", json + "\n", "utf8");
-  fs.writeFileSync("songs.js", `const TRACK_BANK = ${json};\n`, "utf8");
+  saveBank(finalBank);
   console.log(`Generated songs.json and songs.js with ${finalBank.length} songs (${handWritten.length} hand-written, ${added} new).`);
 }
 
-main().catch(err => {
-  console.error(err.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch(err => {
+    console.error(err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { ARTISTS, shuffle, sleep, search, usable, plain, baseTitle, makeSong, loadBank, saveBank };
