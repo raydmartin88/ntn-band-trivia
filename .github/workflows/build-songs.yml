@@ -1,4 +1,4 @@
-name: Build 1000+ Song Bank
+name: Rays Music Trivia - Build Song Bank
 
 on:
   workflow_dispatch:
