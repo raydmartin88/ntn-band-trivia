@@ -294,7 +294,41 @@
       <button class="btn-primary" id="btn-go-host">📺 HOST ON TV</button>
       <button class="btn-secondary" id="btn-go-join">📱 JOIN ON PHONE</button>
       <button class="btn-secondary" id="btn-go-solo" style="border-color:var(--amber); color:var(--amber);">🎧 PLAY SOLO (1 PLAYER)</button>
+      <button class="btn-secondary" id="btn-go-daily" style="border-color:var(--green); color:var(--green);">📅 DAILY SONG</button>
     </div>
+  </div>
+
+  <!-- DAILY SONG -->
+  <div class="screen" id="screen-daily">
+    <h1>DAILY SONG</h1>
+    <div style="text-align:center; font-size:14px; color:var(--muted);" id="daily-date"></div>
+    <div class="card" id="daily-signin">
+      <label>Your Handle</label>
+      <input type="text" id="daily-name" maxlength="10" placeholder="RAY" />
+      <button class="btn-primary" id="btn-daily-start">PLAY TODAY'S SONG</button>
+      <div style="text-align:center; font-size:13px; color:var(--muted);">Same song for everyone. One guess a day.</div>
+    </div>
+    <div id="daily-play" style="display:none;">
+      <div class="audio-box">
+        <button class="btn-audio" id="daily-audio-btn">▶ Play / Pause 30s Clip</button>
+        <div style="font-size:12px; color:var(--muted);" id="daily-audio-status"></div>
+      </div>
+      <div class="clue-box" id="daily-clues"></div>
+      <button class="btn-secondary" id="btn-daily-clue" style="margin:8px 0;">SHOW ANOTHER CLUE</button>
+      <div class="answers-grid" id="daily-options"></div>
+    </div>
+    <div class="card" id="daily-result" style="display:none; text-align:center;">
+      <div style="font-size:20px; font-weight:900;" id="daily-verdict"></div>
+      <div style="font-size:17px; font-weight:800;" id="daily-answer"></div>
+      <div style="font-size:14px; color:var(--muted);" id="daily-fact"></div>
+      <div style="font-size:14px; color:var(--muted);">New song at midnight Eastern.</div>
+    </div>
+    <div class="card" id="daily-streaks" style="text-align:center; font-weight:800;"></div>
+    <div class="card">
+      <label>Streak Leaderboard</label>
+      <div class="lb-list" id="daily-lb"></div>
+    </div>
+    <button class="btn-secondary" id="btn-daily-home">← HOME</button>
   </div>
 
   <!-- HOST / SOLO SETUP -->
@@ -491,10 +525,10 @@ function showScreen(id) {
   document.getElementById(id).classList.add("active");
 }
 
-function shuffle(arr) {
+function shuffle(arr, rand = Math.random) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -507,24 +541,24 @@ const baseTitle = s => s.toLowerCase().replace(/\s*[(\[].*$/, "").replace(/\s+-\
 const mentions = (text, name) => !!baseTitle(name) && ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `.includes(` ${baseTitle(name)} `);
 
 // Each question randomly asks for the artist or the song title.
-function buildQuestion(track) {
+function buildQuestion(track, { rand = Math.random, bank = TRACK_BANK, onlySongs = false } = {}) {
   const seen = new Set([baseTitle(track.song)]);
-  const titles = track.songOptions || TRACK_BANK.filter(t => t.cat === track.cat).map(t => t.song);
-  const songDecoys = shuffle(titles).filter(s => {
+  const titles = track.songOptions || bank.filter(t => t.cat === track.cat).map(t => t.song);
+  const songDecoys = shuffle(titles, rand).filter(s => {
     const key = baseTitle(s);
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
   }).slice(0, 3);
 
-  const askSong = Math.random() < 0.5 && songDecoys.length === 3 && !mentions(track.artist, track.song);
+  const askSong = (onlySongs || rand() < 0.5) && songDecoys.length === 3 && !mentions(track.artist, track.song);
   const answer = askSong ? track.song : track.artist;
   // Swap out any clue that would give the answer away.
   const spare = askSong ? `Performed by ${track.artist}` : `The song is "${track.song}"`;
   return {
     askSong,
     answer,
-    options: shuffle(askSong ? [track.song, ...songDecoys] : track.options),
+    options: shuffle(askSong ? [track.song, ...songDecoys] : track.options, rand),
     clues: track.clues.map(c => mentions(c, answer) && !mentions(spare, answer) ? spare : c)
   };
 }
@@ -743,33 +777,37 @@ async function startNextRound() {
   startHostQuestion();
 }
 
-async function loadHostAudio(track) {
+async function loadHostAudio(track, statusId = "host-audio-status") {
   audioEl.pause();
   audioEl.currentTime = 0;
   if (track.previewUrl) {
     audioEl.src = track.previewUrl;
     audioEl.play()
-      .then(() => { document.getElementById("host-audio-status").textContent = "Playing 30s preview..."; })
-      .catch(() => { document.getElementById("host-audio-status").textContent = "Tap Play to start audio"; });
+      .then(() => { document.getElementById(statusId).textContent = "Playing 30s preview..."; })
+      .catch(() => { document.getElementById(statusId).textContent = "Tap Play to start audio"; });
     return;
   }
 
-  document.getElementById("host-audio-status").textContent = "Fetching 30s iTunes preview...";
+  document.getElementById(statusId).textContent = "Fetching 30s iTunes preview...";
   try {
     const q = encodeURIComponent(`${track.artist} ${track.song}`);
-    const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1`);
+    const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=15`);
     const data = await res.json();
     if (roundTracks[qIndex] !== track) return; // already on the next song
-    if (data.results && data.results[0] && data.results[0].previewUrl) {
-      audioEl.src = data.results[0].previewUrl;
+    const clips = (data.results || []).filter(t => t.previewUrl);
+    // Prefer the original artist; the first hit is sometimes a cover or karaoke version.
+    const clip = clips.find(t => mentions(t.artistName, track.artist) && mentions(t.trackName, track.song))
+      || clips.find(t => mentions(t.artistName, track.artist)) || clips[0];
+    if (clip) {
+      audioEl.src = clip.previewUrl;
       audioEl.play()
-        .then(() => { document.getElementById("host-audio-status").textContent = "Playing 30s preview..."; })
-        .catch(() => { document.getElementById("host-audio-status").textContent = "Tap Play to start audio"; });
+        .then(() => { document.getElementById(statusId).textContent = "Playing 30s preview..."; })
+        .catch(() => { document.getElementById(statusId).textContent = "Tap Play to start audio"; });
     } else {
-      document.getElementById("host-audio-status").textContent = "No preview found";
+      document.getElementById(statusId).textContent = "No preview found";
     }
   } catch {
-    document.getElementById("host-audio-status").textContent = "Audio blocked";
+    document.getElementById(statusId).textContent = "Audio blocked";
   }
 }
 
@@ -1005,6 +1043,159 @@ document.getElementById("btn-next-round").addEventListener("click", () => {
     showScreen("screen-home");
   }
 });
+
+// ================= DAILY SONG =================
+const DAILY_SAVE = "rays-trivia-daily";
+const DAY_ONE = "2026-12-22";
+let daily = null; // { day, track, q, cluesShown }
+
+function loadDaily() {
+  try { return JSON.parse(localStorage.getItem(DAILY_SAVE)) || {}; } catch { return {}; }
+}
+function saveDaily(d) {
+  try { localStorage.setItem(DAILY_SAVE, JSON.stringify(d)); } catch {}
+}
+
+// Everyone is on Eastern time so the song changes for all players at once.
+const todayKey = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const dayNumber = key => Math.round((Date.parse(key) - Date.parse(DAY_ONE)) / 86400000);
+
+function seededRandom(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Uses only the hand-written songs: they never change when the big bank is rebuilt,
+// so everyone gets the same song, with no repeats until all have been used.
+function getDaily(day) {
+  const bank = TRACK_BANK.filter(t => !t.previewUrl);
+  const list = shuffle(bank.filter(t => !mentions(t.artist, t.song)), seededRandom(88));
+  const n = dayNumber(day);
+  const track = list[((n % list.length) + list.length) % list.length];
+  return { day, track, q: buildQuestion(track, { rand: seededRandom(1000 + n), bank, onlySongs: true }), cluesShown: 1 };
+}
+
+// A streak is alive if they played today or still can.
+function liveStreaks(d, day) {
+  const gap = d.lastDay ? dayNumber(day) - dayNumber(d.lastDay) : 99;
+  return gap <= 1 ? { play: d.play || 0, win: d.win || 0 } : { play: 0, win: 0 };
+}
+
+function renderDailyClues() {
+  document.getElementById("daily-clues").innerHTML = daily.q.clues.slice(0, daily.cluesShown)
+    .map((c, i) => `<label>Clue ${i + 1} of 3</label><div class="clue-text">${esc(c)}</div>`).join("");
+  document.getElementById("btn-daily-clue").style.display = daily.cluesShown < 3 ? "block" : "none";
+}
+
+function renderDaily() {
+  const d = loadDaily();
+  const done = d.lastDay === daily.day;
+  const s = liveStreaks(d, daily.day);
+  document.getElementById("daily-date").textContent =
+    new Date(`${daily.day}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+  document.getElementById("daily-signin").style.display = done ? "none" : "";
+  document.getElementById("daily-play").style.display = "none";
+  document.getElementById("daily-result").style.display = done ? "" : "none";
+  document.getElementById("daily-streaks").textContent =
+    `🔥 Correct streak: ${s.win} • 📅 Days in a row: ${s.play} • 🏆 Best: ${d.best || 0}`;
+  if (done) {
+    document.getElementById("daily-verdict").textContent = d.right ? "✅ GOT IT!" : `❌ You said "${d.picked}"`;
+    document.getElementById("daily-verdict").style.color = d.right ? "var(--green)" : "var(--red)";
+    document.getElementById("daily-answer").textContent = `${daily.track.artist} — "${daily.track.song}"`;
+    document.getElementById("daily-fact").textContent = daily.track.fact;
+  }
+  updateDailyButton();
+}
+
+function updateDailyButton() {
+  const d = loadDaily();
+  const s = liveStreaks(d, todayKey());
+  document.getElementById("btn-go-daily").textContent =
+    `📅 DAILY SONG${s.win ? ` 🔥${s.win}` : ""}${d.lastDay === todayKey() ? " ✓" : ""}`;
+}
+
+async function renderDailyBoard() {
+  const box = document.getElementById("daily-lb");
+  try {
+    const all = Object.values((await db.ref("daily").once("value")).val() || {});
+    const rows = all.map(p => ({ ...p, ...liveStreaks(p, todayKey()) })).filter(p => p.play > 0)
+      .sort((a, b) => b.win - a.win || b.play - a.play).slice(0, 10);
+    box.innerHTML = rows.length ? rows.map((p, i) => `
+      <div class="lb-row${i === 0 ? " first" : ""}">
+        <span>#${i + 1} ${esc(p.name)}</span>
+        <span>🔥 ${Number(p.win)} • 📅 ${Number(p.play)}</span>
+      </div>`).join("") : `<div style="color:var(--muted); font-size:14px;">No streaks yet. Be the first!</div>`;
+  } catch {
+    box.innerHTML = `<div style="color:var(--muted); font-size:14px;">Leaderboard isn't available right now.</div>`;
+  }
+}
+
+document.getElementById("btn-go-daily").addEventListener("click", () => {
+  daily = getDaily(todayKey());
+  document.getElementById("daily-name").value = loadDaily().name || savedPlayer().name || "";
+  renderDaily();
+  renderDailyBoard();
+  showScreen("screen-daily");
+});
+
+document.getElementById("btn-daily-start").addEventListener("click", () => {
+  const nameEl = document.getElementById("daily-name");
+  const name = nameEl.value.trim().toUpperCase().slice(0, 10);
+  if (!name) { nameEl.focus(); return; }
+  const d = loadDaily();
+  saveDaily({ ...d, name, id: d.id || "d_" + Math.random().toString(36).slice(2, 11) });
+
+  document.getElementById("daily-signin").style.display = "none";
+  document.getElementById("daily-play").style.display = "";
+  renderDailyClues();
+  const box = document.getElementById("daily-options");
+  box.innerHTML = daily.q.options.map((opt, i) => `
+    <button class="ans-btn" data-opt="${esc(opt)}"><span class="ans-key">${KEYS[i]}</span><span>${esc(opt)}</span></button>`).join("");
+  box.querySelectorAll(".ans-btn").forEach(b => b.addEventListener("click", () => guessDaily(b.dataset.opt)));
+
+  unlockAudio();
+  roundTracks = [daily.track];
+  qIndex = 0;
+  loadHostAudio(daily.track, "daily-audio-status");
+});
+
+document.getElementById("btn-daily-clue").addEventListener("click", () => {
+  daily.cluesShown++;
+  renderDailyClues();
+});
+
+document.getElementById("daily-audio-btn").addEventListener("click", () => {
+  if (!audioEl.src) return;
+  if (audioEl.paused) audioEl.play().catch(() => {});
+  else audioEl.pause();
+});
+
+document.getElementById("btn-daily-home").addEventListener("click", () => {
+  roundTracks = [];
+  audioEl.pause();
+  showScreen("screen-home");
+});
+
+async function guessDaily(picked) {
+  const d = loadDaily();
+  if (d.lastDay === daily.day) { renderDaily(); return; } // already played, e.g. in another tab
+  const s = liveStreaks(d, daily.day);
+  const right = picked === daily.q.answer;
+  const win = right ? s.win + 1 : 0;
+  const next = { ...d, lastDay: daily.day, picked, right, play: s.play + 1, win, best: Math.max(d.best || 0, win) };
+  saveDaily(next);
+  renderDaily();
+  try {
+    await db.ref(`daily/${next.id}`).set({ name: next.name, lastDay: next.lastDay, play: next.play, win: next.win, best: next.best });
+  } catch {}
+  renderDailyBoard();
+}
+
+updateDailyButton();
 
 // ================= PLAYER FLOW =================
 document.getElementById("btn-join-submit").addEventListener("click", async () => {
