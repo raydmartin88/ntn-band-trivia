@@ -1,0 +1,44 @@
+name
+:
+Build 1000+ Song Bank
+
+Copy path
+
+on
+:
+
+Copy path
+workflow_dispatch
+:
+null
+
+Copy path
+
+permissions
+:
+
+Copy path
+contents
+:
+write
+
+Copy path
+
+jobs
+:
+
+Copy path
+
+build
+:
+
+Copy path
+runs-on
+:
+ubuntu-latest
+
+Copy path
+
+steps
+:
+4 items
