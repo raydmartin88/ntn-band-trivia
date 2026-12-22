@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>NTN Band Trivia: Live Multiplayer</title>
+<title>Rays Music Trivia: Live Multiplayer</title>
 <style>
   :root {
     --bg: #070b14;
@@ -280,15 +280,15 @@
 <div class="app">
   <div class="header">
     <div class="brand">
-      <span class="badge">NTN</span>
-      <span class="brand-title">Band Trivia Live</span>
+      <span class="badge">RAYS</span>
+      <span class="brand-title">Music Trivia</span>
     </div>
     <span class="hud-pill" id="hud-right">LIVE TV</span>
   </div>
 
   <!-- LANDING SCREEN -->
   <div class="screen active" id="screen-home">
-    <h1>NTN BAND TRIVIA</h1>
+    <h1>RAYS MUSIC TRIVIA</h1>
     <p class="subtitle">Host on your TV with a live QR code, join from your phone, or play a solo round right here.</p>
     <div class="card">
       <button class="btn-primary" id="btn-go-host">📺 HOST ON TV</button>
@@ -361,6 +361,7 @@
       <div style="font-size:12px; color:var(--muted);" id="host-audio-status">Audio ready</div>
       <audio id="trivia-audio" preload="auto" playsinline></audio>
     </div>
+    <div style="text-align:center; font-size:18px; font-weight:900; color:var(--amber);" id="host-ask"></div>
     <div class="clue-box">
       <label id="host-clue-label">Clue 1 of 3</label>
       <div class="clue-text" id="host-clue-text">Loading clue...</div>
@@ -461,8 +462,10 @@ let timeLeft = 20;
 let timerId = null;
 let myPicked = null;
 let currentQKey = "";
+let currentQ = null;
 
 const audioEl = document.getElementById("trivia-audio");
+audioEl.loop = true; // keeps the song going through the reveal until the next one
 const SILENT_AUDIO = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
 function unlockAudio() {
@@ -482,6 +485,35 @@ function shuffle(arr) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// "Free Bird (Live)" and "Free Bird - Remastered" both compare as "free bird".
+const baseTitle = s => s.toLowerCase().replace(/\s*[(\[].*$/, "").replace(/\s+-\s.*$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const mentions = (text, name) => !!baseTitle(name) && ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `.includes(` ${baseTitle(name)} `);
+
+// Each question randomly asks for the artist or the song title.
+function buildQuestion(track) {
+  const seen = new Set([baseTitle(track.song)]);
+  const titles = track.songOptions || TRACK_BANK.filter(t => t.cat === track.cat).map(t => t.song);
+  const songDecoys = shuffle(titles).filter(s => {
+    const key = baseTitle(s);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 3);
+
+  const askSong = Math.random() < 0.5 && songDecoys.length === 3 && !mentions(track.artist, track.song);
+  const answer = askSong ? track.song : track.artist;
+  // Swap out any clue that would give the answer away.
+  const spare = askSong ? `Performed by ${track.artist}` : `The song is "${track.song}"`;
+  return {
+    askSong,
+    answer,
+    options: shuffle(askSong ? [track.song, ...songDecoys] : track.options),
+    clues: track.clues.map(c => mentions(c, answer) && !mentions(spare, answer) ? spare : c)
+  };
 }
 
 function makeRoomCode() {
@@ -562,6 +594,7 @@ async function fetchUnlimitedTracks(count) {
       artist: t.artistName,
       song: t.trackName,
       options: [t.artistName, ...decoys],
+      songOptions: byArtist.map(x => x.trackName),
       clues: [
         `Released in ${year} • Genre: ${t.primaryGenreName || "Music"}`,
         `Album: "${t.collectionName || "Single"}"`,
@@ -655,6 +688,7 @@ async function loadHostAudio(track) {
     const q = encodeURIComponent(`${track.artist} ${track.song}`);
     const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1`);
     const data = await res.json();
+    if (roundTracks[qIndex] !== track) return; // already on the next song
     if (data.results && data.results[0] && data.results[0].previewUrl) {
       audioEl.src = data.results[0].previewUrl;
       audioEl.play()
@@ -677,7 +711,8 @@ document.getElementById("host-audio-btn").addEventListener("click", () => {
 function startHostQuestion() {
   clearInterval(timerId);
   const track = roundTracks[qIndex];
-  const options = shuffle(track.options);
+  currentQ = buildQuestion(track);
+  const { options, clues, answer, askSong } = currentQ;
   currentClueIdx = 0;
   timeLeft = 20;
 
@@ -686,13 +721,14 @@ function startHostQuestion() {
   document.getElementById("host-q-timer").textContent = "20s";
   document.getElementById("host-timer-bar").style.width = "100%";
   document.getElementById("host-clue-label").textContent = "Clue 1 of 3";
-  document.getElementById("host-clue-text").textContent = track.clues[0];
+  document.getElementById("host-ask").textContent = askSong ? "🎵 NAME THE SONG" : "🎤 NAME THE ARTIST";
+  document.getElementById("host-clue-text").textContent = clues[0];
   document.getElementById("host-locked-count").textContent = "0 answered";
 
   const hostOpts = document.getElementById("host-options");
   hostOpts.innerHTML = options.map((opt, i) => `
-    <button class="ans-btn" data-opt="${opt}">
-      <span class="ans-key">${KEYS[i]}</span><span>${opt}</span>
+    <button class="ans-btn" data-opt="${esc(opt)}">
+      <span class="ans-key">${KEYS[i]}</span><span>${esc(opt)}</span>
     </button>
   `).join("");
 
@@ -703,10 +739,10 @@ function startHostQuestion() {
       btn.addEventListener("click", () => {
         clearInterval(timerId);
         const picked = btn.dataset.opt;
-        const isRight = picked === track.artist;
+        const isRight = picked === answer;
         hostOpts.querySelectorAll(".ans-btn").forEach(b => {
           b.disabled = true;
-          if (b.dataset.opt === track.artist) b.style.borderColor = "var(--green)";
+          if (b.dataset.opt === answer) b.style.borderColor = "var(--green)";
         });
         if (!isRight) btn.style.borderColor = "var(--red)";
 
@@ -739,7 +775,8 @@ function startHostQuestion() {
       qIndex,
       totalQ: roundTracks.length,
       options,
-      correctArtist: track.artist,
+      correctAnswer: answer,
+      askSong,
       songTitle: track.song,
       fact: track.fact,
       clueIdx: 0,
@@ -764,14 +801,14 @@ function startHostQuestion() {
     if (timeLeft === 13 && currentClueIdx < 1) {
       currentClueIdx = 1;
       document.getElementById("host-clue-label").textContent = "Clue 2 of 3";
-      document.getElementById("host-clue-text").textContent = track.clues[1];
+      document.getElementById("host-clue-text").textContent = clues[1];
       document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[1].toLocaleString()} pts`;
       if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(1);
     }
     if (timeLeft === 6 && currentClueIdx < 2) {
       currentClueIdx = 2;
       document.getElementById("host-clue-label").textContent = "Clue 3 of 3";
-      document.getElementById("host-clue-text").textContent = track.clues[2];
+      document.getElementById("host-clue-text").textContent = clues[2];
       document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[2].toLocaleString()} pts`;
       if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(2);
     }
@@ -789,7 +826,6 @@ function startHostQuestion() {
 }
 
 function showSoloResult(track, isRight, earned, timedOut = false) {
-  audioEl.pause();
   const isLast = qIndex + 1 >= roundTracks.length;
   document.getElementById("board-title").textContent = isRight
     ? `✅ +${earned.toLocaleString()} PTS!`
@@ -813,7 +849,6 @@ document.getElementById("btn-reveal-early").addEventListener("click", () => {
 });
 
 async function revealRoundBoard() {
-  audioEl.pause();
   const track = roundTracks[qIndex];
   const [pSnap, aSnap] = await Promise.all([
     db.ref(`rooms/${roomCode}/players`).once("value"),
@@ -829,7 +864,7 @@ async function revealRoundBoard() {
     const a = answers[pid];
     let earned = 0;
     let streak = p.streak || 0;
-    if (a && a.choice === track.artist) {
+    if (a && a.choice === currentQ.answer) {
       streak++;
       const mult = Math.min(3, 1 + (streak - 1) * 0.25);
       earned = Math.round(CLUE_POINTS[a.clueIdx ?? 2] * mult);
@@ -926,10 +961,10 @@ document.getElementById("btn-join-submit").addEventListener("click", async () =>
       if (currentQKey !== qKey) {
         currentQKey = qKey;
         myPicked = null;
-        document.getElementById("pad-status").textContent = `Song ${r.qIndex + 1} / ${r.totalQ} — Pick your band!`;
+        document.getElementById("pad-status").textContent = `Song ${r.qIndex + 1} / ${r.totalQ} — Pick the ${r.askSong ? "song" : "artist"}!`;
         padOpts.innerHTML = (r.options || []).map((opt, i) => `
-          <button class="ans-btn" data-opt="${opt}">
-            <span class="ans-key">${KEYS[i]}</span><span>${opt}</span>
+          <button class="ans-btn" data-opt="${esc(opt)}">
+            <span class="ans-key">${KEYS[i]}</span><span>${esc(opt)}</span>
           </button>
         `).join("");
         padOpts.querySelectorAll(".ans-btn").forEach(btn => {
@@ -951,7 +986,7 @@ document.getElementById("btn-join-submit").addEventListener("click", async () =>
       const rank = sorted.findIndex(([id]) => id === playerId) + 1;
       document.getElementById("pad-status").textContent = r.status === "final" ? "Game Over!" : "Check the TV for standings!";
       rankCard.style.display = "block";
-      document.getElementById("pad-result-msg").textContent = me.lastDelta > 0 ? `✅ +${me.lastDelta} pts!` : `❌ Answer: ${r.correctArtist}`;
+      document.getElementById("pad-result-msg").textContent = me.lastDelta > 0 ? `✅ +${me.lastDelta} pts!` : `❌ Answer: ${r.correctAnswer}`;
       document.getElementById("pad-result-msg").style.color = me.lastDelta > 0 ? "var(--green)" : "var(--red)";
       document.getElementById("pad-rank-msg").textContent = `Current Rank: #${rank} of ${sorted.length}`;
       padOpts.innerHTML = "";
