@@ -77,6 +77,8 @@
     cursor: pointer;
     white-space: nowrap;
   }
+  .hud-pill { white-space: nowrap; }
+  @media (max-width: 480px) { .brand-title { display: none; } }
   .home-btn.armed { background: var(--red); border-color: var(--red); color: #fff; }
   .hud-pill {
     background: var(--panel-2);
@@ -576,7 +578,7 @@ document.getElementById("btn-home").addEventListener("click", () => {
   const inGame = IN_GAME_SCREENS.includes(document.querySelector(".screen.active").id);
   if (inGame && !challengeOver && !home.classList.contains("armed")) {
     home.classList.add("armed");
-    home.textContent = "TAP AGAIN TO LEAVE";
+    home.textContent = "LEAVE?";
     home.dataset.timer = setTimeout(resetHomeButton, 3000);
     return;
   }
