@@ -294,6 +294,7 @@
       <button class="btn-primary" id="btn-go-host">📺 HOST ON TV</button>
       <button class="btn-secondary" id="btn-go-join">📱 JOIN ON PHONE</button>
       <button class="btn-secondary" id="btn-go-solo" style="border-color:var(--amber); color:var(--amber);">🎧 PLAY SOLO (1 PLAYER)</button>
+      <button class="btn-secondary" id="btn-go-challenge" style="border-color:var(--red); color:var(--red);">🔥 STREAK CHALLENGE</button>
       <button class="btn-secondary" id="btn-go-daily" style="border-color:var(--green); color:var(--green);">📅 DAILY SONG</button>
     </div>
   </div>
@@ -352,11 +353,17 @@
         <label>Custom Genre / Artist / Decade (Optional)</label>
         <input type="text" id="custom-query" maxlength="40" placeholder="e.g. 90s Hip Hop, Metallica, Disney" />
       </div>
+      <div id="len-wrap">
       <label style="margin-top:6px;">Round Length</label>
       <div class="pill-row three" id="len-group">
         <button class="opt-pill selected" data-len="5">5 Songs</button>
         <button class="opt-pill" data-len="10">10 Songs</button>
         <button class="opt-pill" data-len="15">15 Songs</button>
+      </div>
+      </div>
+      <div id="challenge-note" style="display:none; text-align:center; font-size:14px; color:var(--muted);">
+        One miss and it's over. How many can you get in a row?
+        <div style="font-weight:800; color:var(--amber);" id="challenge-best"></div>
       </div>
       <div id="rounds-wrap">
         <label style="margin-top:6px;">Number of Rounds (scores carry over)</label>
@@ -427,6 +434,7 @@
     </div>
     <button class="btn-primary" id="btn-next-round">NEXT SONG →</button>
     <button class="btn-secondary" id="btn-auto-pause" style="display:none;">⏸ PAUSE</button>
+    <button class="btn-secondary" id="btn-board-home" style="display:none;">← HOME</button>
   </div>
 
   <!-- PLAYER JOIN -->
@@ -508,6 +516,10 @@ let myPicked = null;
 let currentQKey = "";
 let currentQ = null;
 let selectedRounds = 5;
+let isChallenge = false;
+let challengeStreak = 0;
+let challengeOver = false;
+let challengeOldBest = 0; // best before this run, to spot a new record
 let roundNum = 0;
 let questionNo = 0;       // counts up all night so phones can tell questions apart
 let keepRoom = false;     // true when starting another game with the same players
@@ -588,6 +600,7 @@ if (urlParams.get("room")) {
 document.getElementById("btn-go-host").addEventListener("click", () => {
   isSolo = false;
   keepRoom = false;
+  setChallengeMode(false);
   document.getElementById("rounds-wrap").style.display = "block";
   document.getElementById("setup-title").textContent = "HOST A GAME";
   document.getElementById("btn-create-room").textContent = "CREATE ROOM & QR CODE";
@@ -596,9 +609,20 @@ document.getElementById("btn-go-host").addEventListener("click", () => {
 
 document.getElementById("btn-go-solo").addEventListener("click", () => {
   isSolo = true;
+  setChallengeMode(false);
   document.getElementById("rounds-wrap").style.display = "none";
   document.getElementById("setup-title").textContent = "SOLO SOUNDCHECK";
   document.getElementById("btn-create-room").textContent = "START SOLO ROUND";
+  showScreen("screen-host-setup");
+});
+
+document.getElementById("btn-go-challenge").addEventListener("click", () => {
+  isSolo = true;
+  document.getElementById("rounds-wrap").style.display = "none";
+  document.getElementById("setup-title").textContent = "STREAK CHALLENGE";
+  document.getElementById("btn-create-room").textContent = "START CHALLENGE";
+  if (selectedCat === "Unlimited") document.querySelector('#cat-group [data-cat="All"]').click();
+  setChallengeMode(true);
   showScreen("screen-host-setup");
 });
 
@@ -609,6 +633,7 @@ document.querySelectorAll("#cat-group .opt-pill").forEach(btn => {
     document.querySelectorAll("#cat-group .opt-pill").forEach(b => b.classList.remove("selected"));
     btn.classList.add("selected");
     selectedCat = btn.dataset.cat;
+    showChallengeBest();
     document.getElementById("custom-search-wrap").style.display =
       selectedCat === "Unlimited" ? "block" : "none";
   });
@@ -679,6 +704,10 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
     role = "solo";
     soloScore = 0;
     soloStreak = 0;
+    if (isChallenge) {
+      startChallenge();
+      return;
+    }
     document.getElementById("hud-right").textContent = "SOLO: 0 PTS";
     if (selectedCat === "Unlimited") {
       roundTracks = await fetchUnlimitedTracks(selectedLen);
@@ -823,6 +852,12 @@ document.getElementById("host-audio-btn").addEventListener("click", () => {
   else { audioEl.pause(); }
 });
 
+function showWorth() {
+  document.getElementById("host-q-val").textContent = isChallenge
+    ? `🏆 Best: ${Math.max(challengeOldBest, challengeStreak)}`
+    : `Worth: ${CLUE_POINTS[currentClueIdx].toLocaleString()} pts`;
+}
+
 function startHostQuestion() {
   clearInterval(timerId);
   const track = roundTracks[qIndex];
@@ -833,7 +868,11 @@ function startHostQuestion() {
 
   document.getElementById("host-q-prog").textContent =
     `${role === "host" && selectedRounds > 1 ? `Round ${roundNum} / ${selectedRounds} • ` : ""}Song ${qIndex + 1} / ${roundTracks.length}`;
-  document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[0].toLocaleString()} pts`;
+  if (isChallenge) {
+    document.getElementById("host-q-prog").textContent = `🔥 Streak: ${challengeStreak}`;
+    document.getElementById("hud-right").textContent = `STREAK: ${challengeStreak}`;
+  }
+  showWorth();
   document.getElementById("host-q-timer").textContent = "20s";
   document.getElementById("host-timer-bar").style.width = "100%";
   document.getElementById("host-clue-label").textContent = "Clue 1 of 3";
@@ -871,7 +910,7 @@ function startHostQuestion() {
         } else {
           soloStreak = 0;
         }
-        document.getElementById("hud-right").textContent = `SOLO: ${soloScore.toLocaleString()} PTS`;
+        if (!isChallenge) document.getElementById("hud-right").textContent = `SOLO: ${soloScore.toLocaleString()} PTS`;
 
         setTimeout(() => {
           showSoloResult(track, isRight, earned);
@@ -921,14 +960,14 @@ function startHostQuestion() {
       currentClueIdx = 1;
       document.getElementById("host-clue-label").textContent = "Clue 2 of 3";
       document.getElementById("host-clue-text").textContent = clues[1];
-      document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[1].toLocaleString()} pts`;
+      showWorth();
       if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(1);
     }
     if (timeLeft === 6 && currentClueIdx < 2) {
       currentClueIdx = 2;
       document.getElementById("host-clue-label").textContent = "Clue 3 of 3";
       document.getElementById("host-clue-text").textContent = clues[2];
-      document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[2].toLocaleString()} pts`;
+      showWorth();
       if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(2);
     }
 
@@ -945,6 +984,7 @@ function startHostQuestion() {
 }
 
 function showSoloResult(track, isRight, earned, timedOut = false) {
+  if (isChallenge) { showChallengeResult(track, isRight, timedOut); return; }
   const isLast = qIndex + 1 >= roundTracks.length;
   document.getElementById("board-title").textContent = isRight
     ? `✅ +${earned.toLocaleString()} PTS!`
@@ -1036,6 +1076,7 @@ async function revealRoundBoard() {
 // Hosted games move on by themselves; the host can still skip ahead or pause.
 const NEXT_SONG_SECS = 8;
 const NEXT_ROUND_SECS = 15;
+const CHALLENGE_SECS = 4;
 let autoTimer = null;
 
 function stopAutoNext() {
@@ -1075,7 +1116,12 @@ document.getElementById("btn-next-round").addEventListener("click", () => {
 
 function goNext() {
   stopAutoNext();
-  if (qIndex + 1 < roundTracks.length) {
+  if (isChallenge && challengeOver) {
+    startChallenge();
+  } else if (isChallenge) {
+    qIndex = (qIndex + 1) % roundTracks.length;
+    startHostQuestion();
+  } else if (qIndex + 1 < roundTracks.length) {
     qIndex++;
     startHostQuestion();
   } else if (role === "host" && roundNum < selectedRounds) {
@@ -1090,6 +1136,79 @@ function goNext() {
     showScreen("screen-home");
   }
 }
+
+// ================= STREAK CHALLENGE =================
+const CHALLENGE_SAVE = "rays-trivia-challenge";
+function challengeBests() {
+  try { return JSON.parse(localStorage.getItem(CHALLENGE_SAVE)) || {}; } catch { return {}; }
+}
+const bestFor = cat => challengeBests()[cat] || 0;
+const catLabel = cat => cat === "All" ? "All Mix" : cat;
+
+function setChallengeMode(on) {
+  isChallenge = on;
+  document.getElementById("len-wrap").style.display = on ? "none" : "";
+  document.getElementById("challenge-note").style.display = on ? "" : "none";
+  document.querySelector('#cat-group [data-cat="Unlimited"]').style.display = on ? "none" : "";
+  document.getElementById("btn-board-home").style.display = "none";
+  showChallengeBest();
+}
+
+function showChallengeBest() {
+  document.getElementById("challenge-best").textContent = `Your best in ${catLabel(selectedCat)}: ${bestFor(selectedCat)}`;
+}
+
+function updateChallengeButton() {
+  const top = Math.max(0, ...Object.values(challengeBests()));
+  document.getElementById("btn-go-challenge").textContent = `🔥 STREAK CHALLENGE${top ? ` (BEST ${top})` : ""}`;
+}
+
+function startChallenge() {
+  challengeStreak = 0;
+  challengeOver = false;
+  challengeOldBest = bestFor(selectedCat);
+  soloStreak = 0;
+  roundTracks = shuffle(poolFor(selectedCat)); // every song once before any repeat
+  qIndex = 0;
+  document.getElementById("btn-board-home").style.display = "none";
+  startHostQuestion();
+}
+
+function showChallengeResult(track, isRight, timedOut) {
+  if (isRight) {
+    challengeStreak++;
+    if (challengeStreak > bestFor(selectedCat)) {
+      // Saved as you go, so closing the page mid-run keeps the record.
+      try { localStorage.setItem(CHALLENGE_SAVE, JSON.stringify({ ...challengeBests(), [selectedCat]: challengeStreak })); } catch {}
+      updateChallengeButton();
+    }
+  } else {
+    challengeOver = true;
+  }
+  const record = challengeStreak > challengeOldBest;
+  const el = id => document.getElementById(id);
+  el("hud-right").textContent = `STREAK: ${challengeStreak}`;
+  el("board-title").textContent = isRight ? `✅ ${challengeStreak} IN A ROW!`
+    : record ? "🏆 NEW HIGH SCORE!" : timedOut ? "⏰ TIME'S UP" : "❌ STREAK OVER";
+  el("board-answer").textContent = `${track.artist} — "${track.song}"`;
+  el("board-fact").textContent = track.fact;
+  el("host-lb-list").innerHTML = `
+    <div class="lb-row first"><span>${isRight ? "Current streak" : "You got"}</span><span>🔥 ${challengeStreak}</span></div>
+    <div class="lb-row"><span>Best in ${esc(catLabel(selectedCat))}</span><span>🏆 ${Math.max(bestFor(selectedCat), challengeStreak)}</span></div>`;
+  el("btn-next-round").textContent = isRight ? "NEXT SONG →" : "TRY AGAIN";
+  el("btn-board-home").style.display = isRight ? "none" : "block";
+  showScreen("screen-host-board");
+  if (isRight) startAutoNext(CHALLENGE_SECS);
+}
+
+document.getElementById("btn-board-home").addEventListener("click", () => {
+  roundTracks = [];
+  audioEl.pause();
+  document.getElementById("hud-right").textContent = "LIVE TV";
+  showScreen("screen-home");
+});
+
+updateChallengeButton();
 
 // ================= DAILY SONG =================
 const DAILY_SAVE = "rays-trivia-daily";
