@@ -666,6 +666,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
       updates[`players/${pid}/score`] = 0;
       updates[`players/${pid}/streak`] = 0;
       updates[`players/${pid}/lastDelta`] = 0;
+      updates[`players/${pid}/rounds`] = null;
     });
     await db.ref(`rooms/${roomCode}`).update(updates);
     startNewGame();
@@ -708,6 +709,16 @@ function startNewGame() {
   roundNum = 0;
   usedSongs = new Set();
   return startNextRound();
+}
+
+const roundScore = (p, n) => (p.rounds && p.rounds[`r${n}`]) || 0;
+
+// "R1 3,000 • R2 1,700" under each name on the TV
+function roundLine(p) {
+  if (selectedRounds < 2) return "";
+  const parts = [];
+  for (let n = 1; n <= roundNum; n++) parts.push(`R${n} ${roundScore(p, n).toLocaleString()}`);
+  return `<div style="font-size:12px; font-weight:600; color:var(--muted);">${parts.join(" • ")}</div>`;
 }
 
 const songKey = t => `${t.artist}::${t.song}`.toLowerCase();
@@ -939,6 +950,8 @@ async function revealRoundBoard() {
     }
     p.score = (p.score || 0) + earned;
     p.lastDelta = earned;
+    p.rounds = p.rounds || {};
+    p.rounds[`r${roundNum}`] = (p.rounds[`r${roundNum}`] || 0) + earned;
     p.streak = streak;
     updates[`players/${pid}`] = p;
   });
@@ -953,14 +966,22 @@ async function revealRoundBoard() {
     : roundOver ? `ROUND ${roundNum} OF ${selectedRounds} DONE` : "STANDINGS";
   document.getElementById("board-answer").textContent = `${track.artist} — "${track.song}"`;
   document.getElementById("board-fact").textContent = track.fact;
+  if (roundOver && selectedRounds > 1) {
+    const best = Math.max(0, ...sorted.map(p => roundScore(p, roundNum)));
+    const winners = sorted.filter(p => best > 0 && roundScore(p, roundNum) === best).map(p => p.name);
+    if (winners.length) {
+      document.getElementById("board-fact").textContent +=
+        ` ⭐ Round ${roundNum} winner: ${winners.join(" & ")} (${best.toLocaleString()} pts)`;
+    }
+  }
   document.getElementById("lb-card").style.display = "block";
   document.getElementById("btn-next-round").textContent = isLast ? "NEW GAME (SAME PLAYERS)"
     : roundOver ? `START ROUND ${roundNum + 1} →` : "NEXT SONG →";
 
   document.getElementById("host-lb-list").innerHTML = sorted.map((p, idx) => `
     <div class="lb-row${idx === 0 ? " first" : ""}">
-      <span>#${idx + 1} ${p.name}</span>
-      <span>${(p.score || 0).toLocaleString()} pts ${p.lastDelta ? `<span class="lb-delta">+${p.lastDelta}</span>` : ""}</span>
+      <span>#${idx + 1} ${p.name}${roundLine(p)}</span>
+      <span>${selectedRounds > 1 ? "Total " : ""}${(p.score || 0).toLocaleString()} pts ${p.lastDelta ? `<span class="lb-delta">+${p.lastDelta}</span>` : ""}</span>
     </div>
   `).join("");
 
@@ -1038,7 +1059,9 @@ function enterRoom(code, name) {
     const r = roomSnap.val();
     if (!r) return;
     const me = (r.players && r.players[playerId]) || { score: 0, lastDelta: 0 };
-    document.getElementById("pad-score").textContent = `${(me.score || 0).toLocaleString()} PTS`;
+    document.getElementById("pad-score").textContent = r.totalRounds > 1
+      ? `Round ${r.round}: ${roundScore(me, r.round).toLocaleString()} • Total: ${(me.score || 0).toLocaleString()} PTS`
+      : `${(me.score || 0).toLocaleString()} PTS`;
 
     const padOpts = document.getElementById("pad-options");
     const rankCard = document.getElementById("pad-rank-card");
