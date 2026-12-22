@@ -65,6 +65,19 @@
     box-shadow: 0 0 12px var(--amber-glow);
   }
   .brand-title { font-weight: 800; font-size: 17px; }
+  .home-btn {
+    background: var(--panel-2);
+    border: 1px solid #2b3c5e;
+    border-radius: 999px;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 9px 14px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .home-btn.armed { background: var(--red); border-color: var(--red); color: #fff; }
   .hud-pill {
     background: var(--panel-2);
     border: 1px solid #2b3c5e;
@@ -283,7 +296,10 @@
       <span class="badge">RAYS</span>
       <span class="brand-title">Music Trivia</span>
     </div>
-    <span class="hud-pill" id="hud-right">LIVE TV</span>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="hud-pill" id="hud-right">LIVE TV</span>
+      <button class="home-btn" id="btn-home" style="display:none;">🏠 HOME</button>
+    </div>
   </div>
 
   <!-- LANDING SCREEN -->
@@ -541,6 +557,53 @@ function unlockAudio() {
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
+  const home = document.getElementById("btn-home");
+  home.style.display = id === "screen-home" ? "none" : "";
+  resetHomeButton();
+}
+
+function resetHomeButton() {
+  const home = document.getElementById("btn-home");
+  clearTimeout(Number(home.dataset.timer));
+  home.classList.remove("armed");
+  home.textContent = "🏠 HOME";
+}
+
+// Mid-game it takes a second tap, so nobody ends a game by accident.
+const IN_GAME_SCREENS = ["screen-host-lobby", "screen-host-question", "screen-host-board", "screen-player-pad"];
+document.getElementById("btn-home").addEventListener("click", () => {
+  const home = document.getElementById("btn-home");
+  const inGame = IN_GAME_SCREENS.includes(document.querySelector(".screen.active").id);
+  if (inGame && !challengeOver && !home.classList.contains("armed")) {
+    home.classList.add("armed");
+    home.textContent = "TAP AGAIN TO LEAVE";
+    home.dataset.timer = setTimeout(resetHomeButton, 3000);
+    return;
+  }
+  goHome();
+});
+
+function goHome() {
+  clearInterval(timerId);
+  stopAutoNext();
+  audioEl.pause();
+  if (role === "host" && roomCode) {
+    db.ref(`rooms/${roomCode}/players`).off();
+    db.ref(`rooms/${roomCode}/answers`).off();
+    db.ref(`rooms/${roomCode}`).update({ status: "closed" }).catch(() => {}); // tells the phones
+  } else if (role === "player") {
+    db.ref(`rooms/${roomCode}`).off();
+  }
+  role = null;
+  roomCode = "";
+  roundTracks = [];
+  keepRoom = false;
+  challengeOver = false;
+  currentQKey = "";
+  document.getElementById("hud-right").textContent = "LIVE TV";
+  // Drop the room code so a refresh stays on the home screen.
+  history.replaceState(null, "", window.location.pathname);
+  showScreen("screen-home");
 }
 
 function shuffle(arr, rand = Math.random) {
@@ -715,7 +778,9 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
     }
     document.getElementById("hud-right").textContent = "SOLO: 0 PTS";
     if (selectedCat === "Unlimited") {
-      roundTracks = await fetchUnlimitedTracks(selectedLen);
+      const found = await fetchUnlimitedTracks(selectedLen);
+      if (role !== "solo") return; // went home while loading
+      roundTracks = found;
       if (!roundTracks.length) {
         alert("No playable clips found for that search. Try a different genre or artist!");
         return;
@@ -801,6 +866,7 @@ async function startNextRound() {
   let tracks;
   if (selectedCat === "Unlimited") {
     tracks = await fetchUnlimitedTracks(selectedLen);
+    if (role !== "host") return; // went home while loading
     if (!tracks.length) {
       alert("No playable clips found for that search. Try a different genre or artist!");
       return;
@@ -918,6 +984,7 @@ function startHostQuestion() {
         if (!isChallenge) document.getElementById("hud-right").textContent = `SOLO: ${soloScore.toLocaleString()} PTS`;
 
         setTimeout(() => {
+          if (roundTracks[qIndex] !== track) return; // went home
           showSoloResult(track, isRight, earned);
         }, 450);
       });
@@ -1048,7 +1115,9 @@ async function revealRoundBoard() {
   const roundOver = qIndex + 1 >= roundTracks.length;
   const isLast = roundOver && roundNum >= selectedRounds;
   updates.status = isLast ? "final" : "leaderboard";
+  if (roundTracks[qIndex] !== track) return; // host went home
   await db.ref(`rooms/${roomCode}`).update(updates);
+  if (roundTracks[qIndex] !== track) return;
 
   const sorted = Object.values(players).sort((a, b) => (b.score || 0) - (a.score || 0));
   document.getElementById("board-title").textContent = isLast ? "🏆 FINAL STANDINGS"
@@ -1249,12 +1318,7 @@ function showChallengeResult(track, isRight, timedOut) {
   else postChallengeScore(selectedCat).then(() => { if (challengeOver) renderChallengeBoard("challenge-lb-end", selectedCat); });
 }
 
-document.getElementById("btn-board-home").addEventListener("click", () => {
-  roundTracks = [];
-  audioEl.pause();
-  document.getElementById("hud-right").textContent = "LIVE TV";
-  showScreen("screen-home");
-});
+document.getElementById("btn-board-home").addEventListener("click", goHome);
 
 updateChallengeButton();
 
@@ -1388,11 +1452,7 @@ document.getElementById("daily-audio-btn").addEventListener("click", () => {
   else audioEl.pause();
 });
 
-document.getElementById("btn-daily-home").addEventListener("click", () => {
-  roundTracks = [];
-  audioEl.pause();
-  showScreen("screen-home");
-});
+document.getElementById("btn-daily-home").addEventListener("click", goHome);
 
 async function guessDaily(picked) {
   const d = loadDaily();
@@ -1462,7 +1522,7 @@ function enterRoom(code, name) {
 
   db.ref(`rooms/${roomCode}`).on("value", roomSnap => {
     const r = roomSnap.val();
-    if (!r) return;
+    if (!r || role !== "player" || roomCode !== code) return;
     const me = (r.players && r.players[playerId]) || { score: 0, lastDelta: 0 };
     document.getElementById("pad-score").textContent = r.totalRounds > 1
       ? `Round ${r.round}: ${roundScore(me, r.round).toLocaleString()} • Total: ${(me.score || 0).toLocaleString()} PTS`
@@ -1471,7 +1531,11 @@ function enterRoom(code, name) {
     const padOpts = document.getElementById("pad-options");
     const rankCard = document.getElementById("pad-rank-card");
 
-    if (r.status === "lobby") {
+    if (r.status === "closed") {
+      document.getElementById("pad-status").textContent = "The host ended this game. Tap Home to leave.";
+      padOpts.innerHTML = "";
+      rankCard.style.display = "none";
+    } else if (r.status === "lobby") {
       document.getElementById("pad-status").textContent = "You're in! Watch the TV to start...";
       padOpts.innerHTML = "";
       rankCard.style.display = "none";
