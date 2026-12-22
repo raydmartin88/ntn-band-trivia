@@ -33,6 +33,11 @@ const SEEDS = [
   { term: "2000s country hits", cat: "Country" },
   { term: "modern country hits", cat: "Country" },
   { term: "outlaw country", cat: "Country" },
+  { term: "honky tonk classics", cat: "Country" },
+  { term: "50s country", cat: "Country" },
+  { term: "60s country classics", cat: "Country" },
+  { term: "bakersfield sound", cat: "Country" },
+  { term: "classic country gold", cat: "Country" },
   { term: "motown classics", cat: "Motown" },
   { term: "60s soul hits", cat: "Motown" },
   { term: "70s soul hits", cat: "Motown" },
@@ -44,6 +49,17 @@ const SEEDS = [
   { term: "70s pop classics", cat: "Oldies" },
   { term: "yacht rock hits", cat: "Oldies" }
 ];
+
+// Well-known artists searched by name. They also decide the category for their songs.
+const ARTISTS = {
+  "Classic Rock": ["Led Zeppelin", "The Rolling Stones", "The Beatles", "The Who", "Pink Floyd", "Queen", "Eagles", "Fleetwood Mac", "AC/DC", "Aerosmith", "Lynyrd Skynyrd", "Creedence Clearwater Revival", "The Doors", "Jimi Hendrix", "Deep Purple", "Black Sabbath", "Boston", "Kansas", "Styx", "Foreigner", "Journey", "Bad Company", "ZZ Top", "Tom Petty & The Heartbreakers", "Steve Miller Band", "Heart", "KISS", "The Cars", "Cheap Trick", "Thin Lizzy", "David Bowie", "Elton John", "Bruce Springsteen", "Bob Seger", "REO Speedwagon", "Steely Dan", "The Allman Brothers Band", "Jethro Tull", "Supertramp", "Electric Light Orchestra", "Santana", "Meat Loaf", "Dire Straits", "The Clash", "Ted Nugent"],
+  "80s Rock": ["Bon Jovi", "Def Leppard", "Guns N' Roses", "Mötley Crüe", "Poison", "Van Halen", "Whitesnake", "Ratt", "Cinderella", "Skid Row", "Warrant", "Twisted Sister", "Quiet Riot", "Scorpions", "Europe", "Ozzy Osbourne", "Iron Maiden", "Judas Priest", "Metallica", "Billy Idol", "Duran Duran", "The Police", "U2", "INXS", "Depeche Mode", "The Cure", "Tears for Fears", "a-ha", "Eurythmics", "Pat Benatar", "Joan Jett & The Blackhearts", "John Mellencamp", "Huey Lewis & The News", "Phil Collins", "Genesis", "Toto", "Night Ranger", "Survivor", "Starship", "Madonna", "Michael Jackson", "Prince", "Cyndi Lauper", "Wham!", "Whitney Houston", "Culture Club"],
+  "90s/2000s": ["Nirvana", "Pearl Jam", "Soundgarden", "Alice In Chains", "Stone Temple Pilots", "Foo Fighters", "Red Hot Chili Peppers", "Green Day", "The Offspring", "blink-182", "Weezer", "Oasis", "Radiohead", "R.E.M.", "The Smashing Pumpkins", "Bush", "Live", "Collective Soul", "Goo Goo Dolls", "Matchbox Twenty", "Third Eye Blind", "Counting Crows", "No Doubt", "Sublime", "Rage Against the Machine", "Linkin Park", "Limp Bizkit", "Korn", "System Of A Down", "Creed", "3 Doors Down", "The Killers", "Kings of Leon", "Coldplay", "Fall Out Boy", "My Chemical Romance", "Sum 41", "Evanescence", "Audioslave", "The White Stripes", "Eminem", "50 Cent", "OutKast", "Dr. Dre", "2Pac", "The Notorious B.I.G.", "JAY-Z", "Usher", "TLC", "Destiny's Child", "Backstreet Boys", "*NSYNC", "Britney Spears", "Spice Girls", "Beyoncé"],
+  "Canadian Rock": ["The Tragically Hip", "Rush", "Bryan Adams", "Nickelback", "Our Lady Peace", "Barenaked Ladies", "Blue Rodeo", "Alanis Morissette", "The Guess Who", "Bachman-Turner Overdrive", "April Wine", "Triumph", "Loverboy", "Tom Cochrane", "Kim Mitchell", "Trooper", "Great Big Sea", "I Mother Earth", "Big Wreck", "The Tea Party", "Three Days Grace", "Billy Talent", "Simple Plan", "Finger Eleven", "Theory of a Deadman", "Hedley", "Arkells", "Metric", "Arcade Fire", "Neil Young", "Gordon Lightfoot", "Corey Hart", "Glass Tiger", "54-40", "Matthew Good Band", "Sloan", "Avril Lavigne", "Shania Twain", "Sarah McLachlan", "Moist", "The Watchmen", "Honeymoon Suite", "Burton Cummings"],
+  "Country": ["Johnny Cash", "Willie Nelson", "Waylon Jennings", "Merle Haggard", "Dolly Parton", "Kenny Rogers", "George Jones", "Hank Williams Jr.", "Alabama", "George Strait", "Garth Brooks", "Alan Jackson", "Brooks & Dunn", "Tim McGraw", "Faith Hill", "Reba McEntire", "Toby Keith", "Kenny Chesney", "Brad Paisley", "Keith Urban", "Rascal Flatts", "Carrie Underwood", "Miranda Lambert", "Blake Shelton", "Luke Bryan", "Jason Aldean", "Eric Church", "Chris Stapleton", "Luke Combs", "Zac Brown Band", "Lady A", "Florida Georgia Line", "Dierks Bentley", "Vince Gill", "Travis Tritt", "Clint Black", "Randy Travis", "The Chicks", "Morgan Wallen", "Hank Williams", "Patsy Cline", "Loretta Lynn", "Tammy Wynette", "Conway Twitty", "Charley Pride", "Buck Owens", "Marty Robbins", "Ernest Tubb", "Lefty Frizzell", "Kitty Wells", "Webb Pierce", "Ray Price", "Faron Young", "Porter Wagoner", "Jim Reeves", "Eddy Arnold", "Hank Snow", "Roger Miller", "Tom T. Hall", "Don Williams", "Charlie Rich", "Glen Campbell", "Kris Kristofferson", "Johnny Paycheck", "David Allan Coe", "Merle Travis", "Tennessee Ernie Ford", "Johnny Horton", "Lynn Anderson", "Crystal Gayle", "Ronnie Milsap", "Mel Tillis", "Bobby Bare", "Jerry Reed", "Freddy Fender", "Barbara Mandrell", "The Statler Brothers", "The Oak Ridge Boys", "Emmylou Harris", "John Anderson", "Keith Whitley", "Ricky Skaggs", "Dwight Yoakam", "Gene Watson", "Vern Gosdin", "Eddie Rabbitt", "Earl Thomas Conley", "John Denver", "The Judds", "Charlie Daniels", "The Charlie Daniels Band", "Stompin' Tom Connors", "Bill Monroe", "Roy Acuff", "Connie Smith", "Dottie West", "Tanya Tucker", "Sonny James", "Don Gibson"],
+  "Motown": ["Marvin Gaye", "Stevie Wonder", "The Temptations", "The Supremes", "Smokey Robinson & The Miracles", "Four Tops", "Jackson 5", "Gladys Knight & The Pips", "Martha Reeves & The Vandellas", "Aretha Franklin", "Otis Redding", "Al Green", "James Brown", "Sam Cooke", "Wilson Pickett", "Bill Withers", "Earth, Wind & Fire", "Kool & The Gang", "The O'Jays", "The Isley Brothers", "Diana Ross", "Lionel Richie", "Commodores", "Barry White", "Curtis Mayfield", "Sly & The Family Stone", "Donna Summer", "Bee Gees", "Chic", "Gloria Gaynor", "KC and the Sunshine Band", "The Spinners"],
+  "Oldies": ["Elvis Presley", "Chuck Berry", "Buddy Holly", "Little Richard", "Jerry Lee Lewis", "Fats Domino", "Roy Orbison", "The Beach Boys", "The Everly Brothers", "Frankie Valli & The Four Seasons", "The Drifters", "The Platters", "Ritchie Valens", "Chubby Checker", "Neil Diamond", "Simon & Garfunkel", "The Monkees", "The Mamas & The Papas", "The Righteous Brothers", "The Hollies", "The Turtles", "Three Dog Night", "Carpenters", "Bobby Darin", "Paul Anka", "Neil Sedaka", "Del Shannon", "Dion", "Herman's Hermits", "The Animals", "The Kinks", "Hall & Oates", "Billy Joel", "Carole King", "Van Morrison"]
+};
 
 function shuffle(arr) {
   const a = [...arr];
@@ -57,8 +73,8 @@ function shuffle(arr) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Refuse to overwrite the live bank if Apple returned too little to be useful.
-const MIN_NEW_SONGS = 500;
-const MAX_PER_ARTIST = 8;
+const MIN_NEW_SONGS = 1500;
+const MAX_PER_ARTIST = 12;
 const JUNK = /karaoke|tribute|made famous|in the style of|originally performed|cover version|instrumental|backing track|workout|ringtone|lullaby|re-?recorded|\b(19|20)?[5-9]0'?s\b/i;
 
 // Hand-written songs have no previewUrl, so they survive every rebuild.
@@ -67,16 +83,24 @@ function loadHandWritten() {
   return new Function(`${src}\nreturn TRACK_BANK;`)().filter(t => !t.previewUrl);
 }
 
+// Alternate takes: "(Live)", "- Remix", "[Demo]" and so on.
+const ALT_TAKE = /[(\[-].*\b(live|remix|mix|demo|acoustic|commentary|interview|rehearsal|outtake|take \d+|reprise|a cappella|sped up|slowed)\b/i;
+
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/&/g, " and ").replace(/^the /, "").replace(/[^a-z0-9]+/g, "");
+const baseTitle = s => plain(s.replace(/\s*[(\[].*$/, "").replace(/\s+-\s.*$/, "")) || plain(s) || s;
+
 function usable(t) {
   if (!t.previewUrl || !t.artistName || !t.trackName) return false;
   if (/["<>]/.test(t.artistName)) return false; // would break the answer buttons
+  if (ALT_TAKE.test(t.trackName)) return false;
   return !JUNK.test(`${t.artistName} ${t.trackName} `) &&
     !/karaoke|tribute|made famous|in the style of/i.test(t.collectionName || "");
 }
 
 // Apple limits searches to roughly 20 a minute, so wait and retry when refused.
-async function search(term) {
-  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=50`;
+async function search(term, extra = "&limit=50") {
+  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song${extra}`;
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(url);
@@ -93,25 +117,39 @@ async function main() {
   const handWritten = loadHandWritten();
   const rawByCat = {};
   const perArtist = {};
-  const keyOf = (artist, song) => `${artist.toLowerCase()}::${song.toLowerCase()}`;
+  const keyOf = (artist, song) => `${plain(artist)}::${baseTitle(song)}`;
   const seenTrackKeys = new Set(handWritten.map(t => keyOf(t.artist, t.song)));
 
-  for (const seed of SEEDS) {
-    try {
-      const results = (await search(seed.term)).filter(usable);
+  const catOf = {};
+  for (const [cat, names] of Object.entries(ARTISTS)) {
+    rawByCat[cat] = [];
+    for (const name of names) catOf[plain(name)] = cat;
+  }
 
-      if (!rawByCat[seed.cat]) rawByCat[seed.cat] = [];
-      for (const t of results) {
-        const key = keyOf(t.artistName, t.trackName);
-        const artist = t.artistName.toLowerCase();
-        if (!seenTrackKeys.has(key) && (perArtist[artist] || 0) < MAX_PER_ARTIST) {
-          perArtist[artist] = (perArtist[artist] || 0) + 1;
-          seenTrackKeys.add(key);
-          rawByCat[seed.cat].push(t);
-        }
-      }
+  const addAll = (tracks, fallbackCat) => {
+    for (const t of tracks) {
+      const artist = plain(t.artistName);
+      const key = keyOf(t.artistName, t.trackName);
+      if (seenTrackKeys.has(key) || (perArtist[artist] || 0) >= MAX_PER_ARTIST) continue;
+      seenTrackKeys.add(key);
+      perArtist[artist] = (perArtist[artist] || 0) + 1;
+      rawByCat[catOf[artist] || fallbackCat].push(t);
+    }
+  };
+
+  const jobs = [
+    ...Object.entries(ARTISTS).flatMap(([cat, names]) => names.map(name => ({ term: name, cat, name }))),
+    ...SEEDS
+  ];
+  for (const job of jobs) {
+    try {
+      const extra = job.name ? "&attribute=artistTerm&limit=100" : undefined;
+      const found = (await search(job.term, extra)).filter(usable)
+        .filter(t => !job.name || plain(t.artistName) === plain(job.name));
+      if (job.name && !found.length) console.warn(`No songs matched ${job.name}`);
+      addAll(found, job.cat);
     } catch (err) {
-      console.warn(`Failed seed "${seed.term}": ${err.message}`);
+      console.warn(`Failed "${job.term}": ${err.message}`);
     }
     await sleep(3200);
   }
@@ -121,12 +159,10 @@ async function main() {
 
   for (const [cat, tracks] of Object.entries(rawByCat)) {
     const uniqueArtists = [...new Set(tracks.map(t => t.artistName))];
-    const uniqueSongs = [...new Set(tracks.map(t => t.trackName))];
 
     for (const t of tracks) {
       const artistDecoys = shuffle(uniqueArtists.filter(a => a !== t.artistName)).slice(0, 3);
-      const songDecoys = shuffle(uniqueSongs.filter(s => s !== t.trackName)).slice(0, 3);
-      if (artistDecoys.length < 3 || songDecoys.length < 3) continue;
+      if (artistDecoys.length < 3) continue;
 
       const year = t.releaseDate ? t.releaseDate.slice(0, 4) : "Unknown";
       const words = t.trackName.split(/\s+/).length;
@@ -136,7 +172,6 @@ async function main() {
         artist: t.artistName,
         song: t.trackName,
         options: [t.artistName, ...artistDecoys],
-        songOptions: [t.trackName, ...songDecoys],
         clues: [
           `Released in ${year} • Genre: ${t.primaryGenreName || cat}`,
           `Album: "${t.collectionName || "Single"}"`,
@@ -158,7 +193,8 @@ async function main() {
     throw new Error(`Only ${added} new songs found; keeping the existing song bank.`);
   }
 
-  const json = JSON.stringify(finalBank, null, 2);
+  // One song per line keeps the download small for phones.
+  const json = `[\n${finalBank.map(t => JSON.stringify(t)).join(",\n")}\n]`;
   fs.writeFileSync("songs.json", json + "\n", "utf8");
   fs.writeFileSync("songs.js", `const TRACK_BANK = ${json};\n`, "utf8");
   console.log(`Generated songs.json and songs.js with ${finalBank.length} songs (${handWritten.length} hand-written, ${added} new).`);
