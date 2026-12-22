@@ -323,6 +323,14 @@
         <button class="opt-pill" data-len="10">10 Songs</button>
         <button class="opt-pill" data-len="15">15 Songs</button>
       </div>
+      <div id="rounds-wrap">
+        <label style="margin-top:6px;">Number of Rounds (scores carry over)</label>
+        <div class="pill-row three" id="rounds-group">
+          <button class="opt-pill" data-rounds="1">1 Round</button>
+          <button class="opt-pill" data-rounds="3">3 Rounds</button>
+          <button class="opt-pill selected" data-rounds="5">5 Rounds</button>
+        </div>
+      </div>
     </div>
     <button class="btn-primary" id="btn-create-room">CREATE ROOM &amp; QR CODE</button>
   </div>
@@ -463,6 +471,11 @@ let timerId = null;
 let myPicked = null;
 let currentQKey = "";
 let currentQ = null;
+let selectedRounds = 5;
+let roundNum = 0;
+let questionNo = 0;       // counts up all night so phones can tell questions apart
+let keepRoom = false;     // true when starting another game with the same players
+let usedSongs = new Set(); // no repeats within a game
 
 const audioEl = document.getElementById("trivia-audio");
 audioEl.loop = true; // keeps the song going through the reveal until the next one
@@ -523,6 +536,12 @@ function makeRoomCode() {
   return code;
 }
 
+const SAVED_PLAYER = "rays-trivia-player";
+function savedPlayer() {
+  try { return JSON.parse(localStorage.getItem(SAVED_PLAYER)) || {}; } catch { return {}; }
+}
+document.getElementById("join-name").value = savedPlayer().name || "";
+
 // Auto-route if player scanned QR code (?room=XXXX)
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("room")) {
@@ -532,6 +551,8 @@ if (urlParams.get("room")) {
 
 document.getElementById("btn-go-host").addEventListener("click", () => {
   isSolo = false;
+  keepRoom = false;
+  document.getElementById("rounds-wrap").style.display = "block";
   document.getElementById("setup-title").textContent = "HOST A GAME";
   document.getElementById("btn-create-room").textContent = "CREATE ROOM & QR CODE";
   showScreen("screen-host-setup");
@@ -539,6 +560,7 @@ document.getElementById("btn-go-host").addEventListener("click", () => {
 
 document.getElementById("btn-go-solo").addEventListener("click", () => {
   isSolo = true;
+  document.getElementById("rounds-wrap").style.display = "none";
   document.getElementById("setup-title").textContent = "SOLO SOUNDCHECK";
   document.getElementById("btn-create-room").textContent = "START SOLO ROUND";
   showScreen("screen-host-setup");
@@ -561,6 +583,14 @@ document.querySelectorAll("#len-group .opt-pill").forEach(btn => {
     document.querySelectorAll("#len-group .opt-pill").forEach(b => b.classList.remove("selected"));
     btn.classList.add("selected");
     selectedLen = Number(btn.dataset.len);
+  });
+});
+
+document.querySelectorAll("#rounds-group .opt-pill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#rounds-group .opt-pill").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    selectedRounds = Number(btn.dataset.rounds);
   });
 });
 
@@ -629,6 +659,19 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
     return;
   }
 
+  if (keepRoom) {
+    const snap = await db.ref(`rooms/${roomCode}/players`).once("value");
+    const updates = { status: "lobby", answers: null };
+    Object.keys(snap.val() || {}).forEach(pid => {
+      updates[`players/${pid}/score`] = 0;
+      updates[`players/${pid}/streak`] = 0;
+      updates[`players/${pid}/lastDelta`] = 0;
+    });
+    await db.ref(`rooms/${roomCode}`).update(updates);
+    startNewGame();
+    return;
+  }
+
   role = "host";
   roomCode = makeRoomCode();
   const joinUrl = `${BASE_URL}?room=${roomCode}`;
@@ -656,21 +699,38 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
   showScreen("screen-host-lobby");
 });
 
-document.getElementById("btn-start-match").addEventListener("click", async () => {
+document.getElementById("btn-start-match").addEventListener("click", () => {
   unlockAudio();
+  startNewGame();
+});
+
+function startNewGame() {
+  roundNum = 0;
+  usedSongs = new Set();
+  return startNextRound();
+}
+
+const songKey = t => `${t.artist}::${t.song}`.toLowerCase();
+
+async function startNextRound() {
+  let tracks;
   if (selectedCat === "Unlimited") {
-    roundTracks = await fetchUnlimitedTracks(selectedLen);
-    if (!roundTracks.length) {
+    tracks = await fetchUnlimitedTracks(selectedLen);
+    if (!tracks.length) {
       alert("No playable clips found for that search. Try a different genre or artist!");
       return;
     }
   } else {
     const pool = selectedCat === "All" ? TRACK_BANK : TRACK_BANK.filter(t => t.cat === selectedCat);
-    roundTracks = shuffle(pool).slice(0, Math.min(selectedLen, pool.length));
+    const fresh = pool.filter(t => !usedSongs.has(songKey(t)));
+    tracks = shuffle(fresh.length >= selectedLen ? fresh : pool).slice(0, selectedLen);
   }
+  tracks.forEach(t => usedSongs.add(songKey(t)));
+  roundTracks = tracks;
+  roundNum++;
   qIndex = 0;
   startHostQuestion();
-});
+}
 
 async function loadHostAudio(track) {
   audioEl.pause();
@@ -716,7 +776,8 @@ function startHostQuestion() {
   currentClueIdx = 0;
   timeLeft = 20;
 
-  document.getElementById("host-q-prog").textContent = `Song ${qIndex + 1} / ${roundTracks.length}`;
+  document.getElementById("host-q-prog").textContent =
+    `${role === "host" && selectedRounds > 1 ? `Round ${roundNum} / ${selectedRounds} • ` : ""}Song ${qIndex + 1} / ${roundTracks.length}`;
   document.getElementById("host-q-val").textContent = `Worth: ${CLUE_POINTS[0].toLocaleString()} pts`;
   document.getElementById("host-q-timer").textContent = "20s";
   document.getElementById("host-timer-bar").style.width = "100%";
@@ -773,6 +834,9 @@ function startHostQuestion() {
     db.ref(`rooms/${roomCode}`).update({
       status: "question",
       qIndex,
+      questionNo: ++questionNo,
+      round: roundNum,
+      totalRounds: selectedRounds,
       totalQ: roundTracks.length,
       options,
       correctAnswer: answer,
@@ -849,6 +913,8 @@ document.getElementById("btn-reveal-early").addEventListener("click", () => {
 });
 
 async function revealRoundBoard() {
+  if (currentQ.revealed) return; // a double tap must not score twice
+  currentQ.revealed = true;
   const track = roundTracks[qIndex];
   const [pSnap, aSnap] = await Promise.all([
     db.ref(`rooms/${roomCode}/players`).once("value"),
@@ -877,16 +943,19 @@ async function revealRoundBoard() {
     updates[`players/${pid}`] = p;
   });
 
-  const isLast = qIndex + 1 >= roundTracks.length;
+  const roundOver = qIndex + 1 >= roundTracks.length;
+  const isLast = roundOver && roundNum >= selectedRounds;
   updates.status = isLast ? "final" : "leaderboard";
   await db.ref(`rooms/${roomCode}`).update(updates);
 
   const sorted = Object.values(players).sort((a, b) => (b.score || 0) - (a.score || 0));
-  document.getElementById("board-title").textContent = isLast ? "🏆 FINAL STANDINGS" : "STANDINGS";
+  document.getElementById("board-title").textContent = isLast ? "🏆 FINAL STANDINGS"
+    : roundOver ? `ROUND ${roundNum} OF ${selectedRounds} DONE` : "STANDINGS";
   document.getElementById("board-answer").textContent = `${track.artist} — "${track.song}"`;
   document.getElementById("board-fact").textContent = track.fact;
   document.getElementById("lb-card").style.display = "block";
-  document.getElementById("btn-next-round").textContent = isLast ? "NEW GAME" : "NEXT SONG →";
+  document.getElementById("btn-next-round").textContent = isLast ? "NEW GAME (SAME PLAYERS)"
+    : roundOver ? `START ROUND ${roundNum + 1} →` : "NEXT SONG →";
 
   document.getElementById("host-lb-list").innerHTML = sorted.map((p, idx) => `
     <div class="lb-row${idx === 0 ? " first" : ""}">
@@ -903,6 +972,14 @@ document.getElementById("btn-next-round").addEventListener("click", () => {
   if (qIndex + 1 < roundTracks.length) {
     qIndex++;
     startHostQuestion();
+  } else if (role === "host" && roundNum < selectedRounds) {
+    startNextRound();
+  } else if (role === "host") {
+    // Same room, same players: pick new settings and go again.
+    keepRoom = true;
+    document.getElementById("setup-title").textContent = "NEW GAME";
+    document.getElementById("btn-create-room").textContent = "START (SAME PLAYERS)";
+    showScreen("screen-host-setup");
   } else {
     showScreen("screen-home");
   }
@@ -926,17 +1003,32 @@ document.getElementById("btn-join-submit").addEventListener("click", async () =>
     return;
   }
 
-  role = "player";
-  roomCode = code;
-  playerName = name;
-  playerId = "p_" + Math.random().toString(36).slice(2, 9);
+  // Same phone coming back to the same room keeps its spot and score.
+  const saved = savedPlayer();
+  if (saved.room === code && snap.val().players?.[saved.id]) {
+    playerId = saved.id;
+    await db.ref(`rooms/${code}/players/${playerId}/name`).set(name);
+    enterRoom(code, name);
+    return;
+  }
 
-  await db.ref(`rooms/${roomCode}/players/${playerId}`).set({
-    name: playerName,
+  playerId = "p_" + Math.random().toString(36).slice(2, 9);
+  await db.ref(`rooms/${code}/players/${playerId}`).set({
+    name,
     score: 0,
     streak: 0,
     lastDelta: 0
   });
+  enterRoom(code, name);
+});
+
+function enterRoom(code, name) {
+  role = "player";
+  roomCode = code;
+  playerName = name;
+  try { localStorage.setItem(SAVED_PLAYER, JSON.stringify({ room: code, id: playerId, name })); } catch {}
+  // Keep the code in the address so a refresh drops them back into the game.
+  history.replaceState(null, "", `?room=${code}`);
 
   document.getElementById("hud-right").textContent = `ROOM: ${roomCode}`;
   document.getElementById("pad-name").textContent = playerName;
@@ -957,11 +1049,11 @@ document.getElementById("btn-join-submit").addEventListener("click", async () =>
       rankCard.style.display = "none";
     } else if (r.status === "question") {
       rankCard.style.display = "none";
-      const qKey = `${r.qIndex}`;
+      const qKey = `${r.questionNo}`;
       if (currentQKey !== qKey) {
         currentQKey = qKey;
         myPicked = null;
-        document.getElementById("pad-status").textContent = `Song ${r.qIndex + 1} / ${r.totalQ} — Pick the ${r.askSong ? "song" : "artist"}!`;
+        document.getElementById("pad-status").textContent = `${r.totalRounds > 1 ? `Round ${r.round} • ` : ""}Song ${r.qIndex + 1} / ${r.totalQ} — Pick the ${r.askSong ? "song" : "artist"}!`;
         padOpts.innerHTML = (r.options || []).map((opt, i) => `
           <button class="ans-btn" data-opt="${esc(opt)}">
             <span class="ans-key">${KEYS[i]}</span><span>${esc(opt)}</span>
@@ -980,11 +1072,21 @@ document.getElementById("btn-join-submit").addEventListener("click", async () =>
             });
           });
         });
+        // Refreshed after answering: show the locked answer, don't allow another.
+        const prior = r.answers?.[playerId];
+        if (prior) {
+          myPicked = prior.choice;
+          padOpts.querySelectorAll(".ans-btn").forEach(b => {
+            b.disabled = true;
+            if (b.dataset.opt === myPicked) b.classList.add("picked");
+          });
+          document.getElementById("pad-status").textContent = "Answer locked in! Waiting for reveal...";
+        }
       }
     } else if (r.status === "leaderboard" || r.status === "final") {
       const sorted = Object.entries(r.players || {}).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
       const rank = sorted.findIndex(([id]) => id === playerId) + 1;
-      document.getElementById("pad-status").textContent = r.status === "final" ? "Game Over!" : "Check the TV for standings!";
+      document.getElementById("pad-status").textContent = r.status === "final" ? "Game over! Stay here for the next one." : "Check the TV for standings!";
       rankCard.style.display = "block";
       document.getElementById("pad-result-msg").textContent = me.lastDelta > 0 ? `✅ +${me.lastDelta} pts!` : `❌ Answer: ${r.correctAnswer}`;
       document.getElementById("pad-result-msg").style.color = me.lastDelta > 0 ? "var(--green)" : "var(--red)";
@@ -992,7 +1094,18 @@ document.getElementById("btn-join-submit").addEventListener("click", async () =>
       padOpts.innerHTML = "";
     }
   });
-});
+}
+
+// Refreshed or reopened phone: go straight back into the same room.
+(async () => {
+  const saved = savedPlayer();
+  const code = (urlParams.get("room") || "").toUpperCase();
+  if (!code || saved.room !== code) return;
+  const snap = await db.ref(`rooms/${code}/players/${saved.id}`).once("value");
+  if (!snap.exists() || role) return;
+  playerId = saved.id;
+  enterRoom(code, snap.val().name);
+})();
 </script>
 </body>
 </html>
