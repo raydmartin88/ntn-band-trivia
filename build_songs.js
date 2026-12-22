@@ -56,21 +56,56 @@ function shuffle(arr) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// Refuse to overwrite the live bank if Apple returned too little to be useful.
+const MIN_NEW_SONGS = 500;
+const MAX_PER_ARTIST = 8;
+const JUNK = /karaoke|tribute|made famous|in the style of|originally performed|cover version|instrumental|backing track|workout|ringtone|lullaby|re-?recorded|\b(19|20)?[5-9]0'?s\b/i;
+
+// Hand-written songs have no previewUrl, so they survive every rebuild.
+function loadHandWritten() {
+  const src = fs.readFileSync("songs.js", "utf8");
+  return new Function(`${src}\nreturn TRACK_BANK;`)().filter(t => !t.previewUrl);
+}
+
+function usable(t) {
+  if (!t.previewUrl || !t.artistName || !t.trackName) return false;
+  if (/["<>]/.test(t.artistName)) return false; // would break the answer buttons
+  return !JUNK.test(`${t.artistName} ${t.trackName} `) &&
+    !/karaoke|tribute|made famous|in the style of/i.test(t.collectionName || "");
+}
+
+// Apple limits searches to roughly 20 a minute, so wait and retry when refused.
+async function search(term) {
+  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=50`;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return (await res.json()).results || [];
+    } catch (err) {
+      if (attempt === 3) throw err;
+      await sleep(20000 * attempt);
+    }
+  }
+}
+
 async function main() {
+  const handWritten = loadHandWritten();
   const rawByCat = {};
-  const seenTrackKeys = new Set();
+  const perArtist = {};
+  const keyOf = (artist, song) => `${artist.toLowerCase()}::${song.toLowerCase()}`;
+  const seenTrackKeys = new Set(handWritten.map(t => keyOf(t.artist, t.song)));
 
   for (const seed of SEEDS) {
     try {
-      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(seed.term)}&entity=song&limit=50`;
-      const res = await fetch(url);
-      const data = await res.json();
-      const results = (data.results || []).filter(t => t.previewUrl && t.artistName && t.trackName);
+      const results = (await search(seed.term)).filter(usable);
 
       if (!rawByCat[seed.cat]) rawByCat[seed.cat] = [];
       for (const t of results) {
-        const key = `${t.artistName.toLowerCase()}::${t.trackName.toLowerCase()}`;
-        if (!seenTrackKeys.has(key)) {
+        const key = keyOf(t.artistName, t.trackName);
+        const artist = t.artistName.toLowerCase();
+        if (!seenTrackKeys.has(key) && (perArtist[artist] || 0) < MAX_PER_ARTIST) {
+          perArtist[artist] = (perArtist[artist] || 0) + 1;
           seenTrackKeys.add(key);
           rawByCat[seed.cat].push(t);
         }
@@ -78,11 +113,11 @@ async function main() {
     } catch (err) {
       console.warn(`Failed seed "${seed.term}": ${err.message}`);
     }
-    await sleep(250);
+    await sleep(3200);
   }
 
-  const finalBank = [];
-  let idCounter = 1;
+  const finalBank = [...handWritten];
+  let idCounter = Math.max(0, ...handWritten.map(t => t.id)) + 1;
 
   for (const [cat, tracks] of Object.entries(rawByCat)) {
     const uniqueArtists = [...new Set(tracks.map(t => t.artistName))];
@@ -113,10 +148,23 @@ async function main() {
     }
   }
 
+  const added = finalBank.length - handWritten.length;
+  for (const cat of Object.keys(rawByCat)) {
+    const list = finalBank.filter(t => t.cat === cat && t.previewUrl);
+    console.log(`\n== ${cat}: ${list.length} new ==`);
+    shuffle(list).slice(0, 15).forEach(t => console.log(`  ${t.artist} - ${t.song}`));
+  }
+  if (added < MIN_NEW_SONGS) {
+    throw new Error(`Only ${added} new songs found; keeping the existing song bank.`);
+  }
+
   const json = JSON.stringify(finalBank, null, 2);
   fs.writeFileSync("songs.json", json + "\n", "utf8");
   fs.writeFileSync("songs.js", `const TRACK_BANK = ${json};\n`, "utf8");
-  console.log(`Generated songs.json and songs.js with ${finalBank.length} unique songs.`);
+  console.log(`Generated songs.json and songs.js with ${finalBank.length} songs (${handWritten.length} hand-written, ${added} new).`);
 }
 
-main();
+main().catch(err => {
+  console.error(err.message);
+  process.exit(1);
+});
