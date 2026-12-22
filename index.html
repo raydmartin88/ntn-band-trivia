@@ -364,6 +364,8 @@
       <div id="challenge-note" style="display:none; text-align:center; font-size:14px; color:var(--muted);">
         One miss and it's over. How many can you get in a row?
         <div style="font-weight:800; color:var(--amber);" id="challenge-best"></div>
+        <input type="text" id="challenge-name" maxlength="10" placeholder="YOUR HANDLE" style="margin-top:8px;" />
+        <div style="font-size:12px;">Add a handle to get on the leaderboard.</div>
       </div>
       <div id="rounds-wrap">
         <label style="margin-top:6px;">Number of Rounds (scores carry over)</label>
@@ -375,6 +377,7 @@
       </div>
     </div>
     <button class="btn-primary" id="btn-create-room">CREATE ROOM &amp; QR CODE</button>
+    <div class="card" id="challenge-lb-setup" style="display:none;"></div>
   </div>
 
   <!-- HOST LOBBY (QR CODE) -->
@@ -429,9 +432,10 @@
       <div style="font-size:14px; color:var(--muted);" id="board-fact"></div>
     </div>
     <div class="card" id="lb-card">
-      <label>Live Leaderboard</label>
+      <label id="lb-title">Live Leaderboard</label>
       <div class="lb-list" id="host-lb-list"></div>
     </div>
+    <div class="card" id="challenge-lb-end" style="display:none;"></div>
     <button class="btn-primary" id="btn-next-round">NEXT SONG →</button>
     <button class="btn-secondary" id="btn-auto-pause" style="display:none;">⏸ PAUSE</button>
     <button class="btn-secondary" id="btn-board-home" style="display:none;">← HOME</button>
@@ -705,6 +709,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
     soloScore = 0;
     soloStreak = 0;
     if (isChallenge) {
+      saveChallengeName();
       startChallenge();
       return;
     }
@@ -1142,6 +1147,42 @@ const CHALLENGE_SAVE = "rays-trivia-challenge";
 function challengeBests() {
   try { return JSON.parse(localStorage.getItem(CHALLENGE_SAVE)) || {}; } catch { return {}; }
 }
+const CHALLENGE_PLAYER = "rays-trivia-challenge-player";
+function challengePlayer() {
+  try { return JSON.parse(localStorage.getItem(CHALLENGE_PLAYER)) || {}; } catch { return {}; }
+}
+function saveChallengeName() {
+  const name = document.getElementById("challenge-name").value.trim().toUpperCase().slice(0, 10);
+  const id = challengePlayer().id || "c_" + Math.random().toString(36).slice(2, 11);
+  try { localStorage.setItem(CHALLENGE_PLAYER, JSON.stringify({ id, name })); } catch {}
+}
+const boardPath = cat => `challenge/${cat.replace(/[^A-Za-z0-9]/g, "_")}`; // database keys can't contain "/"
+
+async function postChallengeScore(cat) {
+  const { id, name } = challengePlayer();
+  if (!id || !name || !bestFor(cat)) return;
+  try { await db.ref(`${boardPath(cat)}/${id}`).set({ name, best: bestFor(cat) }); } catch {}
+}
+
+async function renderChallengeBoard(boxId, cat) {
+  const box = document.getElementById(boxId);
+  box.style.display = "";
+  let body;
+  try {
+    const rows = Object.entries((await db.ref(boardPath(cat)).once("value")).val() || {})
+      .sort((a, b) => b[1].best - a[1].best).slice(0, 10);
+    const mine = challengePlayer().id;
+    body = rows.length ? rows.map(([id, p], i) => `
+      <div class="lb-row${id === mine ? " first" : ""}">
+        <span>#${i + 1} ${esc(p.name)}</span><span>🔥 ${Number(p.best)}</span>
+      </div>`).join("") : `<div style="color:var(--muted); font-size:14px;">No scores yet. Be the first!</div>`;
+  } catch {
+    body = `<div style="color:var(--muted); font-size:14px;">Leaderboard isn't available right now.</div>`;
+  }
+  if (cat !== selectedCat) return; // switched category while loading
+  box.innerHTML = `<label>${esc(catLabel(cat))} Leaderboard</label><div class="lb-list">${body}</div>`;
+}
+
 const bestFor = cat => challengeBests()[cat] || 0;
 const catLabel = cat => cat === "All" ? "All Mix" : cat;
 
@@ -1151,11 +1192,16 @@ function setChallengeMode(on) {
   document.getElementById("challenge-note").style.display = on ? "" : "none";
   document.querySelector('#cat-group [data-cat="Unlimited"]').style.display = on ? "none" : "";
   document.getElementById("btn-board-home").style.display = "none";
+  document.getElementById("challenge-lb-setup").style.display = "none";
+  document.getElementById("challenge-lb-end").style.display = "none";
+  document.getElementById("lb-title").textContent = on ? "Your Run" : "Live Leaderboard";
+  if (on) document.getElementById("challenge-name").value = challengePlayer().name || loadDaily().name || savedPlayer().name || "";
   showChallengeBest();
 }
 
 function showChallengeBest() {
   document.getElementById("challenge-best").textContent = `Your best in ${catLabel(selectedCat)}: ${bestFor(selectedCat)}`;
+  if (isChallenge) renderChallengeBoard("challenge-lb-setup", selectedCat);
 }
 
 function updateChallengeButton() {
@@ -1168,6 +1214,7 @@ function startChallenge() {
   challengeOver = false;
   challengeOldBest = bestFor(selectedCat);
   soloStreak = 0;
+  document.getElementById("challenge-lb-end").style.display = "none";
   roundTracks = shuffle(poolFor(selectedCat)); // every song once before any repeat
   qIndex = 0;
   document.getElementById("btn-board-home").style.display = "none";
@@ -1199,6 +1246,7 @@ function showChallengeResult(track, isRight, timedOut) {
   el("btn-board-home").style.display = isRight ? "none" : "block";
   showScreen("screen-host-board");
   if (isRight) startAutoNext(CHALLENGE_SECS);
+  else postChallengeScore(selectedCat).then(() => { if (challengeOver) renderChallengeBoard("challenge-lb-end", selectedCat); });
 }
 
 document.getElementById("btn-board-home").addEventListener("click", () => {
