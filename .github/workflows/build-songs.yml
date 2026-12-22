@@ -7,6 +7,10 @@ on:
         description: "Save the new songs to the live game (untick to preview only)"
         type: boolean
         default: true
+      rebuild:
+        description: "Rebuild the whole song bank (about 30 min). Unticked: only update Rays Picks"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -22,7 +26,11 @@ jobs:
           node-version: 20
 
       - name: Generate songs.json and songs.js
+        if: ${{ inputs.rebuild }}
         run: node build_songs.js
+
+      - name: Update Rays Picks
+        run: node add_picks.js
 
       - name: Commit generated song files
         if: ${{ inputs.publish }}
