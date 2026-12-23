@@ -512,7 +512,8 @@ const db = firebase.database();
 document.querySelector('#cat-group [data-cat="All"]').textContent = `All Mix (${TRACK_BANK.length} Songs)`;
 
 const KEYS = ["A", "B", "C", "D"];
-const CLUE_POINTS = [1000, 700, 400];
+const QUESTION_SECS = 20;
+const POINTS_PER_SEC = 250; // 5,000 at the start, 250 less every second
 const BASE_URL = window.location.origin + window.location.pathname;
 const UNLIMITED_SEEDS = [
   "classic rock hits", "90s alternative rock", "80s hair metal",
@@ -537,6 +538,7 @@ let timerId = null;
 let myPicked = null;
 let currentQKey = "";
 let currentQ = null;
+let answerPoints = {}; // host: what the song was worth when each player answered
 let selectedRounds = 5;
 let isChallenge = false;
 let challengeStreak = 0;
@@ -925,10 +927,12 @@ document.getElementById("host-audio-btn").addEventListener("click", () => {
   else { audioEl.pause(); }
 });
 
+const pointsNow = () => Math.max(0, timeLeft) * POINTS_PER_SEC;
+
 function showWorth() {
   document.getElementById("host-q-val").textContent = isChallenge
     ? `🏆 Best: ${Math.max(challengeOldBest, challengeStreak)}`
-    : `Worth: ${CLUE_POINTS[currentClueIdx].toLocaleString()} pts`;
+    : `Worth: ${pointsNow().toLocaleString()} pts`;
 }
 
 function startHostQuestion() {
@@ -937,7 +941,8 @@ function startHostQuestion() {
   currentQ = buildQuestion(track);
   const { options, clues, answer, askSong } = currentQ;
   currentClueIdx = 0;
-  timeLeft = 20;
+  timeLeft = QUESTION_SECS;
+  answerPoints = {};
 
   document.getElementById("host-q-prog").textContent =
     `${role === "host" && selectedRounds > 1 ? `Round ${roundNum} / ${selectedRounds} • ` : ""}Song ${qIndex + 1} / ${roundTracks.length}`;
@@ -978,7 +983,7 @@ function startHostQuestion() {
         if (isRight) {
           soloStreak++;
           const mult = Math.min(3, 1 + (soloStreak - 1) * 0.25);
-          earned = Math.round(CLUE_POINTS[currentClueIdx] * mult);
+          earned = Math.round(pointsNow() * mult);
           soloScore += earned;
         } else {
           soloStreak = 0;
@@ -1018,6 +1023,8 @@ function startHostQuestion() {
     db.ref(`rooms/${roomCode}/answers`).off();
     db.ref(`rooms/${roomCode}/answers`).on("value", snap => {
       const ans = snap.val() || {};
+      // Timed on the host's clock, so phones with a wrong clock can't gain or lose points.
+      Object.keys(ans).forEach(pid => { answerPoints[pid] ??= pointsNow(); });
       document.getElementById("host-locked-count").textContent = `${Object.keys(ans).length} answered`;
     });
   }
@@ -1027,21 +1034,20 @@ function startHostQuestion() {
 
   timerId = setInterval(() => {
     timeLeft--;
+    showWorth();
     document.getElementById("host-q-timer").textContent = `${Math.max(0, timeLeft)}s`;
-    document.getElementById("host-timer-bar").style.width = `${(Math.max(0, timeLeft) / 20) * 100}%`;
+    document.getElementById("host-timer-bar").style.width = `${(Math.max(0, timeLeft) / QUESTION_SECS) * 100}%`;
 
     if (timeLeft === 13 && currentClueIdx < 1) {
       currentClueIdx = 1;
       document.getElementById("host-clue-label").textContent = "Clue 2 of 3";
       document.getElementById("host-clue-text").textContent = clues[1];
-      showWorth();
       if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(1);
     }
     if (timeLeft === 6 && currentClueIdx < 2) {
       currentClueIdx = 2;
       document.getElementById("host-clue-label").textContent = "Clue 3 of 3";
       document.getElementById("host-clue-text").textContent = clues[2];
-      showWorth();
       if (role === "host") db.ref(`rooms/${roomCode}/clueIdx`).set(2);
     }
 
@@ -1102,7 +1108,7 @@ async function revealRoundBoard() {
     if (a && a.choice === currentQ.answer) {
       streak++;
       const mult = Math.min(3, 1 + (streak - 1) * 0.25);
-      earned = Math.round(CLUE_POINTS[a.clueIdx ?? 2] * mult);
+      earned = Math.round((answerPoints[pid] ?? pointsNow()) * mult);
     } else {
       streak = 0;
     }
