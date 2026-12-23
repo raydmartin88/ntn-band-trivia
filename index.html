@@ -639,18 +639,23 @@ function buildQuestion(track, { rand = Math.random, bank = TRACK_BANK, onlySongs
 
   const askSong = (onlySongs || rand() < 0.5) && songDecoys.length === 3 && !mentions(track.artist, track.song);
   const answer = askSong ? track.song : track.artist;
-  // Clue 1 is a funny hint about the title, 2 is who's playing, 3 nearly gives it away. No years.
+  // Clues go from vague to pointed to nearly giving it away. No years.
+  // With four titles on screen a title hint is the stronger one, so song questions start with who's playing.
   const HAS_YEAR = /\b(18|19|20)\d\d\b/;
   const own = track.previewUrl ? [] : track.clues.filter(c => !HAS_YEAR.test(c)); // hand-written facts
   const album = track.previewUrl && track.clues.find(c => c.startsWith("Album:") && !HAS_YEAR.test(c));
-  const who = [own[0], artistHint(track.artist)].find(c => c && !mentions(c, answer)) || (askSong ? `Performed by ${track.artist}` : album || `The song is "${track.song}"`);
-  const clues = [titleHint(track.song), who, finalHint(answer, askSong)];
+  const who = (askSong ? [artistHint(track.artist), own[0]] : [own[0], artistHint(track.artist)]).find(c => c && !mentions(c, answer)) || (askSong ? `Performed by ${track.artist}` : album || `The song is "${track.song}"`);
+  const options = shuffle(askSong ? [track.song, ...songDecoys] : track.options, rand);
+  let last = finalHint(answer, askSong);
+  // If a wrong answer fits the last clue too, add the ending so only one is left.
+  if (options.some(o => o !== answer && finalHint(o, askSong) === last)) last += ` Ends with "${answer.trim().slice(-1).toUpperCase()}"`;
+  const clues = askSong ? [who, titleHint(track.song), last] : [titleHint(track.song), who, last];
   // Swap out any clue that would give the answer away.
   const spare = askSong ? `Performed by ${track.artist}` : `The song is "${track.song}"`;
   return {
     askSong,
     answer,
-    options: shuffle(askSong ? [track.song, ...songDecoys] : track.options, rand),
+    options,
     clues: clues.map(c => mentions(c, answer) && !mentions(spare, answer) ? spare : c)
   };
 }
