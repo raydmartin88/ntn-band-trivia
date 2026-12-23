@@ -553,13 +553,24 @@ let questionNo = 0;       // counts up all night so phones can tell questions ap
 let keepRoom = false;     // true when starting another game with the same players
 let usedSongs = new Set(); // no repeats within a game
 
-const audioEl = document.getElementById("trivia-audio");
-audioEl.loop = true; // keeps the song going through the reveal until the next one
+let audioEl = document.getElementById("trivia-audio");
+let nextAudio = document.createElement("audio"); // quietly loads the next song; the two swap places
+for (const el of [audioEl, nextAudio]) {
+  el.loop = true; // keeps the song going through the reveal until the next one
+  el.preload = "auto";
+  el.setAttribute("playsinline", "");
+}
+let nextTrack = null;      // the song nextAudio is holding
+let plannedRound = null;   // the next round's songs, picked early so its first one can load
+let songStarting = false;  // the countdown waits for this
 const SILENT_AUDIO = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
 
 function unlockAudio() {
-  audioEl.src = SILENT_AUDIO;
-  audioEl.play().then(() => audioEl.pause()).catch(() => {});
+  // Phones only allow sound from players that were started by a tap, so wake both.
+  for (const el of nextTrack ? [audioEl] : [audioEl, nextAudio]) {
+    el.src = SILENT_AUDIO;
+    el.play().then(() => { if (el.src === SILENT_AUDIO) el.pause(); }).catch(() => {});
+  }
 }
 
 function showScreen(id) {
@@ -595,6 +606,8 @@ function goHome() {
   clearInterval(timerId);
   stopAutoNext();
   audioEl.pause();
+  nextTrack = null;
+  plannedRound = null;
   if (role === "host" && roomCode) {
     db.ref(`rooms/${roomCode}/players`).off();
     db.ref(`rooms/${roomCode}/answers`).off();
@@ -822,6 +835,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
   }
 
   if (keepRoom) {
+    plannedRound = null;
     const snap = await db.ref(`rooms/${roomCode}/players`).once("value");
     const updates = { status: "lobby", answers: null };
     Object.keys(snap.val() || {}).forEach(pid => {
@@ -837,6 +851,9 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
 
   role = "host";
   roomCode = makeRoomCode();
+  usedSongs = new Set();
+  plannedRound = null;
+  planRound(); // the first song loads while people are joining
   const joinUrl = `${BASE_URL}?room=${roomCode}`;
 
   document.getElementById("hud-right").textContent = `ROOM: ${roomCode}`;
@@ -900,20 +917,28 @@ function spreadArtists(pool, heard = new Set()) {
 
 const songKey = t => `${t.artist}::${t.song}`.toLowerCase();
 
+async function pickRound() {
+  if (selectedCat === "Unlimited") return fetchUnlimitedTracks(selectedLen);
+  const pool = poolFor(selectedCat);
+  const fresh = pool.filter(t => !usedSongs.has(songKey(t)));
+  const heard = new Set([...usedSongs].map(k => hintKey(k.split("::")[0])));
+  return spreadArtists(fresh.length >= selectedLen ? fresh : pool, heard).slice(0, selectedLen);
+}
+
+function planRound() {
+  if (plannedRound) return;
+  const plan = pickRound();
+  plannedRound = plan;
+  plan.then(tracks => { if (plannedRound === plan) preloadSong(tracks[0]); }).catch(() => { plannedRound = null; });
+}
+
 async function startNextRound() {
-  let tracks;
-  if (selectedCat === "Unlimited") {
-    tracks = await fetchUnlimitedTracks(selectedLen);
-    if (role !== "host") return; // went home while loading
-    if (!tracks.length) {
-      alert("No playable clips found for that search. Try a different genre or artist!");
-      return;
-    }
-  } else {
-    const pool = poolFor(selectedCat);
-    const fresh = pool.filter(t => !usedSongs.has(songKey(t)));
-    const heard = new Set([...usedSongs].map(k => hintKey(k.split("::")[0])));
-    tracks = spreadArtists(fresh.length >= selectedLen ? fresh : pool, heard).slice(0, selectedLen);
+  const tracks = await (plannedRound || pickRound());
+  plannedRound = null;
+  if (role !== "host") return; // went home while loading
+  if (!tracks.length) {
+    alert("No playable clips found for that search. Try a different genre or artist!");
+    return;
   }
   tracks.forEach(t => usedSongs.add(songKey(t)));
   roundTracks = tracks;
@@ -922,37 +947,72 @@ async function startNextRound() {
   startHostQuestion();
 }
 
-async function loadHostAudio(track, statusId = "host-audio-status") {
-  audioEl.pause();
-  audioEl.currentTime = 0;
-  if (track.previewUrl) {
-    audioEl.src = track.previewUrl;
-    audioEl.play()
-      .then(() => { document.getElementById(statusId).textContent = "Playing 30s preview..."; })
-      .catch(() => { document.getElementById(statusId).textContent = "Tap Play to start audio"; });
-    return;
+// Finds the clip's address. Hand-written songs need a quick search first; the answer is kept.
+const clipUrls = new Map();
+function findClip(track) {
+  if (track.previewUrl) return Promise.resolve(track.previewUrl);
+  if (!clipUrls.has(track)) {
+    const search = (async () => {
+      const q = encodeURIComponent(`${track.artist} ${track.song}`);
+      const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=15`);
+      const clips = ((await res.json()).results || []).filter(t => t.previewUrl);
+      // Prefer the original artist; the first hit is sometimes a cover or karaoke version.
+      const clip = clips.find(t => mentions(t.artistName, track.artist) && mentions(t.trackName, track.song))
+        || clips.find(t => mentions(t.artistName, track.artist)) || clips[0];
+      return clip ? clip.previewUrl : "";
+    })();
+    search.catch(() => clipUrls.delete(track)); // let a later try search again
+    clipUrls.set(track, search);
   }
+  return clipUrls.get(track);
+}
 
-  document.getElementById(statusId).textContent = "Fetching 30s iTunes preview...";
+// Loads a song ahead of time so it starts the moment it's needed.
+async function preloadSong(track) {
+  if (!track || nextTrack === track) return;
+  nextTrack = track;
   try {
-    const q = encodeURIComponent(`${track.artist} ${track.song}`);
-    const res = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=15`);
-    const data = await res.json();
-    if (roundTracks[qIndex] !== track) return; // already on the next song
-    const clips = (data.results || []).filter(t => t.previewUrl);
-    // Prefer the original artist; the first hit is sometimes a cover or karaoke version.
-    const clip = clips.find(t => mentions(t.artistName, track.artist) && mentions(t.trackName, track.song))
-      || clips.find(t => mentions(t.artistName, track.artist)) || clips[0];
-    if (clip) {
-      audioEl.src = clip.previewUrl;
-      audioEl.play()
-        .then(() => { document.getElementById(statusId).textContent = "Playing 30s preview..."; })
-        .catch(() => { document.getElementById(statusId).textContent = "Tap Play to start audio"; });
+    const url = await findClip(track);
+    if (nextTrack !== track) return;
+    if (url) nextAudio.src = url;
+    else nextTrack = null;
+  } catch { if (nextTrack === track) nextTrack = null; }
+}
+
+// Whatever comes after the current question.
+function preloadUpcoming() {
+  if (qIndex + 1 < roundTracks.length) preloadSong(roundTracks[qIndex + 1]);
+  else if (role === "host" && roundNum < selectedRounds) planRound();
+}
+
+async function loadHostAudio(track, statusId = "host-audio-status") {
+  const status = text => { document.getElementById(statusId).textContent = text; };
+  const isCurrent = () => roundTracks[qIndex] === track;
+  const settled = text => {
+    if (!isCurrent()) return;
+    status(text);
+    songStarting = false;
+    if (statusId === "host-audio-status") preloadUpcoming();
+  };
+  songStarting = true;
+  audioEl.pause();
+  status("Loading song...");
+  try {
+    const url = await findClip(track);
+    if (!isCurrent()) return; // already on the next song
+    if (!url) { settled("No preview found"); return; }
+    if (nextTrack === track) {
+      [audioEl, nextAudio] = [nextAudio, audioEl];
+      nextTrack = null;
     } else {
-      document.getElementById(statusId).textContent = "No preview found";
+      audioEl.src = url;
     }
+    const playing = audioEl;
+    playing.play()
+      .then(() => { if (isCurrent()) settled("Playing 30s preview..."); else if (playing !== audioEl) playing.pause(); })
+      .catch(() => settled("Tap Play to start audio"));
   } catch {
-    document.getElementById(statusId).textContent = "Audio blocked";
+    settled("Audio blocked");
   }
 }
 
@@ -1070,7 +1130,10 @@ function startHostQuestion() {
   showScreen("screen-host-question");
   loadHostAudio(track);
 
+  // The clock starts with the music, or after 5 seconds if the song still hasn't loaded.
+  let waited = 0;
   timerId = setInterval(() => {
+    if (songStarting && ++waited <= 5) return;
     timeLeft--;
     showWorth();
     document.getElementById("host-q-timer").textContent = `${Math.max(0, timeLeft)}s`;
@@ -1498,6 +1561,7 @@ document.getElementById("btn-go-daily").addEventListener("click", () => {
   renderDaily();
   renderDailyBoard();
   showScreen("screen-daily");
+  if (loadDaily().lastDay !== daily.day) findClip(daily.track).catch(() => {}); // look it up early
 });
 
 document.getElementById("btn-daily-start").addEventListener("click", async () => {
