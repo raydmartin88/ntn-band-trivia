@@ -927,6 +927,9 @@ document.getElementById("host-audio-btn").addEventListener("click", () => {
   else { audioEl.pause(); }
 });
 
+// 10% extra for each right answer in a row after the first, up to 50% (7,500 points at most).
+const streakBonus = streak => 1 + Math.min(5, streak - 1) / 10;
+
 const pointsNow = () => Math.max(0, timeLeft) * POINTS_PER_SEC;
 
 function showWorth() {
@@ -982,7 +985,7 @@ function startHostQuestion() {
         let earned = 0;
         if (isRight) {
           soloStreak++;
-          const mult = Math.min(3, 1 + (soloStreak - 1) * 0.25);
+          const mult = streakBonus(soloStreak);
           earned = Math.round(pointsNow() * mult);
           soloScore += earned;
         } else {
@@ -1107,7 +1110,7 @@ async function revealRoundBoard() {
     let streak = p.streak || 0;
     if (a && a.choice === currentQ.answer) {
       streak++;
-      const mult = Math.min(3, 1 + (streak - 1) * 0.25);
+      const mult = streakBonus(streak);
       earned = Math.round((answerPoints[pid] ?? pointsNow()) * mult);
     } else {
       streak = 0;
