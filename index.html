@@ -326,6 +326,7 @@
       <input type="text" id="daily-name" maxlength="10" placeholder="RAY" />
       <button class="btn-primary" id="btn-daily-start">PLAY TODAY'S SONG</button>
       <div style="text-align:center; font-size:13px; color:var(--muted);">Same song for everyone. One guess a day.</div>
+      <div style="text-align:center; color:var(--red); font-size:14px; font-weight:700;" id="daily-note"></div>
     </div>
     <div id="daily-play" style="display:none;">
       <div class="audio-box">
@@ -1281,11 +1282,11 @@ async function renderChallengeBoard(boxId, cat) {
   box.style.display = "";
   let body;
   try {
-    const rows = Object.entries((await db.ref(boardPath(cat)).once("value")).val() || {})
-      .sort((a, b) => b[1].best - a[1].best).slice(0, 10);
-    const mine = challengePlayer().id;
-    body = rows.length ? rows.map(([id, p], i) => `
-      <div class="lb-row${id === mine ? " first" : ""}">
+    const rows = onePerName(Object.entries((await db.ref(boardPath(cat)).once("value")).val() || {})
+      .sort((a, b) => b[1].best - a[1].best), ([, p]) => p.name).slice(0, 10);
+    const me = sameName(challengePlayer().name);
+    body = rows.length ? rows.map(([, p], i) => `
+      <div class="lb-row${me && sameName(p.name) === me ? " first" : ""}">
         <span>#${i + 1} ${esc(p.name)}</span><span>🔥 ${Number(p.best)}</span>
       </div>`).join("") : `<div style="color:var(--muted); font-size:14px;">No scores yet. Be the first!</div>`;
   } catch {
@@ -1439,12 +1440,45 @@ function updateDailyButton() {
     `📅 DAILY SONG${s.win ? ` 🔥${s.win}` : ""}${d.lastDay === todayKey() ? " ✓" : ""}`;
 }
 
+const sameName = s => String(s || "").trim().toUpperCase();
+
+// One row per name: the list must already be sorted best first.
+function onePerName(rows, nameOf = p => p.name) {
+  const seen = new Set();
+  return rows.filter(p => {
+    const key = sameName(nameOf(p));
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+// A name is one player. If it's already on the board, carry on with that streak instead of
+// starting a second one. Returns "played" if that name has already had today's guess.
+async function claimDailyName(name) {
+  let d = { ...loadDaily(), name };
+  try {
+    const all = Object.entries((await db.ref("daily").once("value")).val() || {})
+      .filter(([, p]) => sameName(p.name) === name);
+    if (all.some(([, p]) => p.lastDay === daily.day)) return "played";
+    const live = p => liveStreaks(p, daily.day);
+    const [match] = all.sort(([, a], [, b]) => live(b).win - live(a).win || live(b).play - live(a).play || (b.best || 0) - (a.best || 0));
+    if (match) {
+      const [id, p] = match;
+      const mine = live(d), theirs = live(p);
+      const better = theirs.win - mine.win || theirs.play - mine.play;
+      const src = better > 0 || !d.id ? p : d;
+      d = { ...d, id: d.id && better <= 0 ? d.id : id, lastDay: src.lastDay, play: src.play, win: src.win, best: Math.max(d.best || 0, p.best || 0) };
+    }
+  } catch {} // offline: just play on this device
+  saveDaily({ ...d, id: d.id || "d_" + Math.random().toString(36).slice(2, 11) });
+  return "ok";
+}
+
 async function renderDailyBoard() {
   const box = document.getElementById("daily-lb");
   try {
     const all = Object.values((await db.ref("daily").once("value")).val() || {});
-    const rows = all.map(p => ({ ...p, ...liveStreaks(p, todayKey()) })).filter(p => p.play > 0)
-      .sort((a, b) => b.win - a.win || b.play - a.play).slice(0, 10);
+    const rows = onePerName(all.map(p => ({ ...p, ...liveStreaks(p, todayKey()) })).filter(p => p.play > 0)
+      .sort((a, b) => b.win - a.win || b.play - a.play)).slice(0, 10);
     box.innerHTML = rows.length ? rows.map((p, i) => `
       <div class="lb-row${i === 0 ? " first" : ""}">
         <span>#${i + 1} ${esc(p.name)}</span>
@@ -1457,18 +1491,29 @@ async function renderDailyBoard() {
 
 document.getElementById("btn-go-daily").addEventListener("click", () => {
   daily = getDaily(todayKey());
+  document.getElementById("daily-note").textContent = "";
   document.getElementById("daily-name").value = loadDaily().name || savedPlayer().name || "";
   renderDaily();
   renderDailyBoard();
   showScreen("screen-daily");
 });
 
-document.getElementById("btn-daily-start").addEventListener("click", () => {
+document.getElementById("btn-daily-start").addEventListener("click", async () => {
   const nameEl = document.getElementById("daily-name");
   const name = nameEl.value.trim().toUpperCase().slice(0, 10);
   if (!name) { nameEl.focus(); return; }
-  const d = loadDaily();
-  saveDaily({ ...d, name, id: d.id || "d_" + Math.random().toString(36).slice(2, 11) });
+  const startBtn = document.getElementById("btn-daily-start");
+  const note = document.getElementById("daily-note");
+  note.textContent = "";
+  unlockAudio(); // has to happen right on the tap, before anything loads
+  startBtn.disabled = true;
+  const claimed = await claimDailyName(name);
+  startBtn.disabled = false;
+  if (!document.getElementById("screen-daily").classList.contains("active")) return; // went home
+  if (claimed === "played") {
+    note.textContent = `${name} already played today. If that's not you, pick a different handle.`;
+    return;
+  }
 
   document.getElementById("daily-signin").style.display = "none";
   document.getElementById("daily-play").style.display = "";
@@ -1478,7 +1523,6 @@ document.getElementById("btn-daily-start").addEventListener("click", () => {
     <button class="ans-btn" data-opt="${esc(opt)}"><span class="ans-key">${KEYS[i]}</span><span>${esc(opt)}</span></button>`).join("");
   box.querySelectorAll(".ans-btn").forEach(b => b.addEventListener("click", () => guessDaily(b.dataset.opt)));
 
-  unlockAudio();
   roundTracks = [daily.track];
   qIndex = 0;
   loadHostAudio(daily.track, "daily-audio-status");
