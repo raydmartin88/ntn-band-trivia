@@ -395,7 +395,7 @@ const ARTIST_HINTS = {
   "laineywilson": "Louisiana singer in bell bottoms"
 };
 
-// [words to look for in the title, hint]. Rarer words come first so the hint is as specific as possible.
+// [words to look for in the title, hint, more hints...]. Rarer words come first so the hint is as specific as possible.
 const TITLE_HINTS = [
   ["truck", "Every country singer owns one"],
   ["hair", "Bon Jovi had a lot of this"],
@@ -607,14 +607,14 @@ const TITLE_HINTS = [
   ["white", "The crayon nobody uses"],
   ["red", "Stop signs and fire trucks wear this"],
   ["hell", "Bad behaviour gets you in, and it's warm"],
-  ["crazy", "This title needs a lie-down"],
+  ["crazy", "This title needs a lie-down", "Certified bananas", "A few fries short of a Happy Meal", "This one's off its rocker"],
   ["fool|fools", "Mr. T pities this one"],
   ["free|freedom", "Costs nothing, apparently"],
-  ["two", "It takes this many to tango"],
-  ["hey", "A very casual greeting"],
+  ["two", "It takes this many to tango", "A pair", "Half of four", "It takes this many for tennis"],
+  ["hey", "A very casual greeting", "What you yell across a parking lot", "Horses eat something that sounds like this", "A polite way to get someone's attention"],
   ["nothing", "Zero. Zip. Nada"],
   ["south|southern", "Sweet tea territory"],
-  ["place|somewhere|anywhere", "They have no idea where"],
+  ["place|somewhere|anywhere", "They have no idea where", "Pin dropped, location unknown", "They're being cagey about the address", "It's on a map, maybe"],
   ["best", "First place ribbon"],
   ["everything", "The whole kit and caboodle"],
   ["georgia|carolina|kentucky|louisiana|mississippi|virginia", "One of fifty"],
@@ -632,9 +632,9 @@ const TITLE_HINTS = [
   ["beautiful|pretty", "Easy on the eyes"],
   ["keep|keeping", "Finders do this"],
   ["angel|angels", "Wings and a halo included"],
-  ["fire", "Someone call 911"],
+  ["fire", "Someone call 911", "Marshmallows recommended", "Stop, drop and roll", "Smokey the Bear is concerned"],
   ["burn|burning|burnin", "Get the ointment"],
-  ["lonely|lonesome|alone", "Table for one"],
+  ["lonely|lonesome|alone", "Table for one", "Nobody saved this title a seat", "One ticket to the movies, please", "Somebody should give this title a call"],
   ["stop", "A red octagon"],
   ["die|died|dead|dying", "This one doesn't have a happy ending"],
   ["light|lights", "Somebody find the switch"],
@@ -644,9 +644,9 @@ const TITLE_HINTS = [
   ["roll", "Could be a dinner bun. Probably isn't"],
   ["blues", "Somebody's dog probably left"],
   ["sun|sunshine|sunny", "Bring sunscreen"],
-  ["heaven", "Good behaviour gets you in"],
+  ["heaven", "Good behaviour gets you in", "Above the clouds, by most accounts", "Robert Plant had stairs to it", "Harps and good lighting"],
   ["america|american", "Hint: stars and stripes"],
-  ["christmas", "Somebody's coming down the chimney"],
+  ["christmas", "Somebody's coming down the chimney", "The mall is going to be awful", "Ho ho ho", "There's a tree in the living room"],
   ["somebody|someone", "They won't say who"],
   ["sweet", "Your dentist would not approve"],
   ["kid|kids|child|children", "Are we there yet?"],
@@ -655,67 +655,68 @@ const TITLE_HINTS = [
   ["right", "The opposite of left. Or wrong"],
   ["feel|feeling|feelings|feelin", "This title is in therapy"],
   ["mind", "It's a terrible thing to waste"],
-  ["long", "This could take a while"],
-  ["goodbye", "Somebody's leaving, and it's awkward"],
-  ["bad", "Somebody's been naughty"],
+  ["long", "This could take a while", "Longer than a CVS receipt", "Pack a lunch", "Are we done yet?"],
+  ["goodbye", "Somebody's leaving, and it's awkward", "What you say 14 times before actually leaving a party", "The awkward wave from the driveway", "See you later, alligator"],
+  ["bad", "Somebody's been naughty", "The Big Wolf was this", "Don't put this one on your report card", "Milk goes this way eventually"],
   ["break|broken|breaking|breakin", "Somebody get the glue"],
-  ["more", "Somebody wants seconds"],
+  ["more", "Somebody wants seconds", "Oliver Twist asked for this", "Second helpings", "The dessert table is calling"],
   ["last", "There aren't any after this"],
-  ["new", "Still has the tags on"],
-  ["black", "The darkest crayon in the box"],
+  ["new", "Still has the tags on", "Fresh out of the box", "It still has that smell", "The opposite of vintage"],
+  ["black", "The darkest crayon in the box", "What every band wears on stage", "Coffee, no cream", "It's slimming"],
   ["round|around", "Going in circles here"],
-  ["eyes|eye", "You're using two of them right now"],
-  ["country", "Dirt roads and a flag"],
+  ["eyes|eye", "You're using two of them right now", "Look me in the title", "Contact lenses go here", "Potatoes have them too"],
+  ["country", "Dirt roads and a flag", "Boots, trucks and heartbreak", "The opposite of the city", "You need a passport to leave one"],
   ["live|living|livin", "Alive and well in this one"],
-  ["know|knows|knew", "Somebody's a real smarty-pants"],
+  ["know|knows|knew", "Somebody's a real smarty-pants", "Somebody did their homework", "A Jeopardy contestant's favourite word", "This title has inside information"],
   ["tonight", "Do not put this off until tomorrow"],
   ["run|running|runnin", "Good cardio"],
-  ["gone|leaving|leavin|leave", "Somebody already packed"],
+  ["gone|leaving|leavin|leave", "Somebody already packed", "Elvis has done this to the building", "Check the driveway. The car's not there", "There's a note on the fridge"],
   ["boy|boys", "Not quite a man yet, according to the title"],
   ["thing|things|stuff", "They couldn't be more specific"],
-  ["dance|dancing", "Get up. The chair can wait"],
-  ["blue", "Sad, or just the colour of the sky"],
-  ["home", "Dorothy clicked her heels to get here"],
-  ["cry|crying|cryin|tears", "Pass the tissues"],
+  ["dance|dancing", "Get up. The chair can wait", "Your uncle does this at weddings", "Two left feet are welcome", "Footloose was about being allowed to do this"],
+  ["blue", "Sad, or just the colour of the sky", "One of the Leafs' two colours", "What you are when you hold your breath", "The Smurfs know all about it"],
+  ["home", "Dorothy clicked her heels to get here", "Where the heart is, and the laundry", "You can't get there without passing third base", "Where your couch lives"],
+  ["cry|crying|cryin|tears", "Pass the tissues", "Onions will do this", "There's a time-out for this in hockey, sort of", "Somebody watched a dog movie"],
   ["dream|dreams|dreaming|dreamin", "Somebody needs to wake up"],
   ["loving|lovin", "Someone is very busy being affectionate"],
-  ["rain|raining|rainy", "Bring an umbrella for this one"],
-  ["world", "The biggest thing you could put in a title"],
-  ["again", "Déjà vu"],
-  ["never", "A strong no, for all of history"],
+  ["rain|raining|rainy", "Bring an umbrella for this one", "The game's been delayed", "Good for the lawn, bad for the hair", "Gene Kelly sang in this"],
+  ["world", "The biggest thing you could put in a title", "It's round, despite what your uncle says", "Wayne had one", "It's a small one, says the ride at Disney"],
+  ["again", "Déjà vu", "One more time, with feeling", "Haven't we done this already?", "Hit repeat"],
+  ["never", "A strong no, for all of history", "Peter Pan's land started with this", "Don't hold your breath", "Not now, not later"],
   ["make|made|makin", "Some assembly required"],
   ["take|taking|takin", "Somebody's got sticky fingers"],
-  ["life", "It comes at you fast"],
-  ["over", "It's finished, or it's across something"],
-  ["song|songs", "A tune that brags about being a tune"],
+  ["life", "It comes at you fast", "A board game with little cars", "A cereal Mikey liked", "It gives you lemons"],
+  ["over", "It's finished, or it's across something", "Say this at the end of a walkie-talkie message", "The fat lady has sung", "Jump this to clear the fence"],
+  ["song|songs", "A tune that brags about being a tune", "About three and a half minutes long, usually", "Birds have one too", "A very honest title"],
   ["look|looking|lookin|see|seen", "Glasses might help"],
-  ["let", "Somebody's asking permission"],
-  ["rock", "Could be the music. Could be a stone"],
-  ["ways|way", "Ask for directions"],
+  ["let", "Somebody's asking permission", "Mother, may I?", "Permission slip required", "Somebody's being pretty relaxed about this"],
+  ["rock", "Could be the music. Could be a stone", "Beats scissors", "Dwayne Johnson answers to this", "A geologist would be thrilled", "You'd find it in a quarry"],
+  ["ways|way", "Ask for directions", "Frank did it his", "There's a highway sign for this", "Google Maps would like to help"],
   ["woman|women", "She's in the title and she's in charge"],
-  ["back", "Somebody returned"],
-  ["heart|hearts", "This one could use a cardiologist"],
+  ["back", "Somebody returned", "They forgot their keys", "Return to sender", "It hurts more after 40"],
+  ["heart|hearts", "This one could use a cardiologist", "It's on your sleeve, apparently", "Valentine's Day shape", "The Tin Man wanted one"],
   ["away", "Not here, that's for sure"],
-  ["day|days", "It's not dark out in this one"],
-  ["baby|babe", "Nobody in this song is actually an infant"],
+  ["day|days", "It's not dark out in this one", "Comes in packs of seven", "The part with the daylight", "Calendars are full of these"],
+  ["baby|babe", "Nobody in this song is actually an infant", "A pet name, not a diaper situation", "Said to somebody well over 30", "Dirty Dancing had one, and nobody put her in the corner"],
   ["up", "The only way is this way"],
-  ["little|small", "Fun size"],
-  ["good", "Thumbs up"],
-  ["come|coming|comin", "Somebody's on their way over"],
-  ["low|down", "Getting lower and lower"],
-  ["want|wants|wanna", "Like a kid in a toy aisle"],
-  ["one", "The loneliest number, some say"],
+  ["little|small", "Fun size", "Check the kids' menu", "It'll fit in your pocket", "Blink and you'll miss it"],
+  ["good", "Thumbs up", "What Santa hopes you've been", "A solid B plus of a word", "Better than okay, not quite great"],
+  ["come|coming|comin", "Somebody's on their way over", "Look busy, they're almost here", "Put the kettle on, company's arriving", "What you say to the dog"],
+  ["low|down", "Getting lower and lower", "The elevator button with the arrow at the bottom", "The opposite of up, which narrows it", "Check the basement"],
+  ["want|wants|wanna", "Like a kid in a toy aisle", "Somebody's making a wish list", "Santa's getting a letter about this", "Not a need. There's a difference"],
+  ["one", "The loneliest number, some say", "Lonely, but it wins gold", "A pretty small crowd", "The first thing you learned to count"],
   ["tell|told|say|said|talk|talking|talkin", "Someone won't stop yapping"],
   ["only|just", "No more, no less"],
-  ["night|nights", "The sun has gone down for this one"],
-  ["girl|girls", "She's the whole reason this song exists"],
-  ["go|going|goin", "The opposite of a red light"],
+  ["night|nights", "The sun has gone down for this one", "Past your bedtime", "The streetlights are on, so get home", "Owls do their best work here"],
+  ["girl|girls", "She's the whole reason this song exists", "Cyndi says they just want to have fun", "She'd be flattered. Probably", "The ladies' room has a lineup of them"],
+  ["go|going|goin", "The opposite of a red light", "Monopoly pays you 200 dollars for passing it", "The green light says this", "Somebody's got their coat on"],
   ["like", "A thumbs-up on Facebook"],
-  ["man|men", "The title is a guy. No further description"],
-  ["time|times", "Check your watch for this one"],
-  ["get|gotta|got", "Somebody just went shopping"],
-  ["love|loves", "Someone has feelings, and now it's everybody's problem"]
-].map(([words, hint]) => [new RegExp(`(^|[^a-z])(${words})(?![a-z])`, "i"), hint]);
+  ["man|men", "The title is a guy. No further description", "He probably won't ask for directions", "His barbecue is his pride and joy", "Half the people at the bar, roughly"],
+  ["time|times", "Check your watch for this one", "You can waste it, kill it or save it", "Flava Flav wore one around his neck to tell it", "It flies when you're having fun"],
+  ["get|gotta|got", "Somebody just went shopping", "Somebody's running errands", "One more thing for the shopping list", "They have it now, whatever it is"],
+  ["love|loves", "Someone has feelings, and now it's everybody's problem", "Greeting card companies built an empire on this", "It's all you need, according to four guys from Liverpool", "Tina asked what it's got to do with it"],
+  ["all", "Every last bit of it", "The whole pizza, not a slice", "Nothing left out", "One hundred percent of it"]
+].map(([words, ...hints]) => [new RegExp(`(^|[^a-z])(${words})(?![a-z])`, "i"), hints]);
 
 // What kind of act each artist is, for the vague first clue: "band ca" is a Canadian band.
 const ARTIST_KINDS = {
@@ -791,77 +792,153 @@ const NAME_IN_TITLE = /(^|[^a-z])(adam|alison|amanda|amie|angie|annie|barbara|be
 
 const bareTitle = s => s.replace(/\s*[(\[][^)\]]*[)\]]\s*/g, " ").replace(/\s+-\s.*$/, "").trim() || s;
 
-// The same title always gives the same hint, so everyone sees the same Daily Song clues.
-function titleHint(title) {
+// ---------- Picking clues ----------
+// Remembers what was shown this session and always picks the line seen longest ago.
+// The Daily Song passes remember = false so everyone gets the same clues.
+const shownAt = new Map();
+let shownCount = 0;
+function pickLine(lines, rand, remember) {
+  if (!remember) return lines[Math.floor(rand() * lines.length)];
+  const age = l => shownAt.get(l) || 0;
+  const oldest = Math.min(...lines.map(age));
+  const fresh = lines.filter(l => age(l) === oldest);
+  const line = fresh[Math.floor(rand() * fresh.length)];
+  shownAt.set(line, ++shownCount);
+  return line;
+}
+
+const wordsOf = s => bareTitle(s).split(/\s+/).map(w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
+const lettersOf = s => wordsOf(s).join("");
+
+// Funny hints about the words in the title.
+function titleHints(title) {
   const t = bareTitle(title).replace(/’/g, "'");
-  for (const [rx, hint] of TITLE_HINTS) if (rx.test(t)) return hint;
-  if (NAME_IN_TITLE.test(t)) return "Somebody's name is in the title. Hopefully they got royalties";
-  const words = t.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
-  const low = words.map(w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
-  if (/\d/.test(t)) return "There's a number in the title, so bring a calculator";
-  if (/\?$/.test(t) || /^(what|who|why|where|when|how|do|does|did|is|are|can|could|would|will)\b/i.test(t)) return "The title asks a question nobody ever answered";
-  if (new Set(low).size < low.length) return "They liked one word so much they used it twice";
-  if (/in'(\s|$)/i.test(t)) return "Somebody dropped the G and never picked it up";
-  if (/^(i|i'm|i'll|i've|i'd)\b/i.test(t)) return "The singer made this title all about themselves";
-  if (/\byou('re|r|'ll|'ve)?\b/i.test(t)) return "They're pointing right at you in this one";
-  if (/\b(don't|can't|won't|ain't|no|not)\b/i.test(t)) return "This title is being pretty negative";
-  // Nothing funny to work with, so give the first letters instead.
-  const letters = low.map(w => w[0].toUpperCase());
-  if (letters.length === 1) return `It starts with "${letters[0]}" and ends with "${low[0].slice(-1).toUpperCase()}". The middle is your problem`;
-  if (letters.length > 5) return `The first words start with ${letters.slice(0, 4).join(", ")}. We'd be here all day otherwise`;
-  return `The words start with ${letters.slice(0, -1).join(", ")} and ${letters[letters.length - 1]}. Fill in the rest`;
+  const words = TITLE_HINTS.filter(([rx]) => rx.test(t)).slice(0, 2).flatMap(([, hints]) => hints);
+  if (words.length) return words;
+  const low = wordsOf(title);
+  if (NAME_IN_TITLE.test(t)) return ["Somebody's name is in the title. Hopefully they got royalties", "There's a real first name in this one", "Someone at the party has this name, guaranteed", "You could find this title on a souvenir keychain", "The title would look good on a name tag"];
+  if (/\d/.test(t)) return ["There's a number in the title, so bring a calculator", "Part of this title belongs in math class", "Count on your fingers for this one", "Digits are involved"];
+  if (/\?$/.test(t) || /^(what|who|why|where|when|how|do|does|did|is|are|can|could|would|will)\b/i.test(t)) return ["The title asks a question nobody ever answered", "The singer wants to know something", "It sounds like the start of an interrogation", "Raise your hand if you know the answer to this title"];
+  if (new Set(low).size < low.length) return ["They liked one word so much they used it twice", "There's an echo in this title", "One word shows up more than once. Efficient"];
+  const extra = [];
+  if (/in'(\s|$)/i.test(t)) extra.push("Somebody dropped the G and never picked it up", "There's a G missing. Have you seen it?", "An English teacher would circle this title in red");
+  if (/^(i|i'm|i'll|i've|i'd)\b/i.test(t)) extra.push("The singer made this title all about themselves", "Me, me, me", "This title starts by looking in the mirror");
+  if (/\byou('re|r|'ll|'ve)?\b/i.test(t)) extra.push("They're pointing right at the listener", "Somebody specific is being talked to here", "This title is making eye contact with someone");
+  if (/\b(don't|can't|won't|ain't|no|not)\b/i.test(t)) extra.push("This title is being pretty negative", "Somebody woke up on the wrong side of the bed", "The answer is a firm refusal");
+  const c = low.map(w => w[0].toUpperCase());
+  if (c.length === 1) return [...extra, `It starts with "${c[0]}" and ends with "${low[0].slice(-1).toUpperCase()}". The middle is your problem`, `"${c[0]}" is the first letter. The other ${low[0].length - 1} are up to you`, `${low[0].length} letters, starting with "${c[0]}". Think Wordle`];
+  if (c.length > 5) return [...extra, `The first words start with ${c.slice(0, 4).join(", ")}. We'd be here all day otherwise`];
+  const list = `${c.slice(0, -1).join(", ")} and ${c[c.length - 1]}`;
+  return [...extra, `The words start with ${list}. Fill in the rest`, `If this title had a monogram, it would be ${c.join("")}`, `${list}. Those are your first letters. Good luck`];
 }
 
-// Vague song clue: something about the title that fits two or three of the four answers.
-function vagueSongHint(title, options, genre) {
-  const count = s => bareTitle(s).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
-  const first = s => (bareTitle(s).match(/[a-z]/i) || ["z"])[0].toLowerCase();
-  const n = count(title);
-  const tests = [
-    n === 1 && ["The title is a single word. They got straight to the point", s => count(s) === 1],
-    n === 2 && ["The title is two words. They were saving ink", s => count(s) === 2],
-    n === 3 && ["The title is three words. Short enough for a T-shirt", s => count(s) === 3],
-    n >= 4 && ["It's a long title. Somebody was paid by the word", s => count(s) >= 4],
-    n <= 2 && ["It's a short title. It would fit on a licence plate", s => count(s) <= 2],
-    first(title) <= "m" ? ["The title starts in the first half of the alphabet. You're welcome", s => first(s) <= "m"]
-      : ["The title starts in the back half of the alphabet. You're welcome", s => first(s) > "m"]
-  ].filter(Boolean);
-  const fits = tests.find(([, test]) => { const k = options.filter(test).length; return k === 2 || k === 3; });
-  return fits ? fits[0] : `You'd find this song in the ${genre || "music"} section`;
+// Vague lines that are true for this title or name and for one or two of the other answers.
+function sharedTraits(answer, options, traits) {
+  return traits.filter(([test]) => {
+    if (!test(answer)) return false;
+    const k = options.filter(test).length;
+    return k === 2 || k === 3;
+  }).flatMap(([, ...lines]) => lines);
+}
+const count = s => wordsOf(s).length;
+const len = s => lettersOf(s).length;
+const first = s => (lettersOf(s).match(/[a-z]/) || ["z"])[0];
+const longest = s => Math.max(...wordsOf(s).map(w => w.length));
+
+const SONG_TRAITS = [
+  [s => count(s) === 1, "One word. They got straight to the point", "A single word, and they still charged full price for it", "One word. Even your uncle could text this title", "They ran out of words after the first one"],
+  [s => count(s) === 2, "Two words. They were saving ink", "Two words, like peanut butter", "Two words. Perfect for a tattoo", "A two-word title. Nobody's getting a sore hand signing this"],
+  [s => count(s) === 3, "Three words. Short enough for a T-shirt", "Three words, like lights, camera, action", "Three words, like snap, crackle and pop", "A three-word title. One for each verse"],
+  [s => count(s) === 4, "Four words, one for each member of the band", "Four words. Barbershop quartet numbers", "Four words, like the tires on your car"],
+  [s => count(s) >= 5, "A long title. Somebody was paid by the word", "The title barely fits on the record", "This title needs its own parking spot", "You'll need a breath halfway through this title"],
+  [s => len(s) <= 7, "Not many letters in this one", "A tiny title. Scrabble players would be disappointed", "You could write this title on a golf ball"],
+  [s => len(s) >= 16, "Lots of letters here. Bring a second pen", "This title would cost a fortune on a cake", "Don't try to fit this on a hockey jersey"],
+  [s => first(s) <= "m", "The first letter is somewhere from A to M", "You'd find it near the front of the record store bin", "Near the front of the alphabet, like all the kids who got picked first"],
+  [s => first(s) > "m", "The first letter is somewhere from N to Z", "You'd find it near the back of the record store bin", "This title was always near the end of the attendance list"],
+  [s => /^[aeiou]/.test(lettersOf(s)), "It starts with a vowel. Pat Sajak would charge you for it", "The first letter is a vowel. You're welcome"],
+  [s => /[aeiou]$/.test(lettersOf(s)), "It ends in a vowel, which makes it easier to hold the note", "The last letter is a vowel. That's all you're getting"],
+  [s => /[^aeiou]$/.test(lettersOf(s)), "The last letter is a consonant. Riveting stuff", "It ends on a consonant, for what that's worth"],
+  [s => /([a-z])\1/.test(wordsOf(s).join(" ")), "There are double letters in here somewhere", "One letter liked itself so much it showed up twice in a row"],
+  [s => !/([a-z])\1/.test(wordsOf(s).join(" ")), "No double letters anywhere. Very tidy", "Every letter in this title respects personal space"],
+  [s => wordsOf(s).includes("the"), "The most boring word in English is in this title", "It has the word \"the\" in it. Try to contain yourself"],
+  [s => longest(s) >= 8, "There's at least one big word in here. Fancy", "One of these words would score well in Scrabble"],
+  [s => longest(s) <= 4, "No word in here is longer than four letters", "All small words. A first grader could read it"],
+  [s => /'/.test(bareTitle(s)), "There's an apostrophe in the title. Grammar counts", "Somebody squeezed two words together in this one"],
+  [s => !/e/.test(lettersOf(s)), "There's no letter E in it, which is harder than you'd think", "The most popular letter in English didn't make the cut"],
+  [s => len(s) % 2 === 0, "It has an even number of letters. Start counting", "You could split the letters evenly between two people"],
+  [s => len(s) % 2 === 1, "It has an odd number of letters. Start counting", "Split the letters between two people and there's one left over"]
+];
+const GENRE_LINES = g => [`You'd find this song in the ${g} section`, `File this one under ${g}`, `The ${g} fans should have a shot at this`, `The record store put a ${g} sticker on it`];
+
+function vagueSongHints(title, options, genre) {
+  const lines = sharedTraits(title, options, SONG_TRAITS);
+  return lines.length ? lines : GENRE_LINES(genre || "music");
 }
 
-const PLACES = { ca: "Canadian", us: "American", uk: "British", ie: "Irish", au: "Australian", eu: "European" };
-const KINDS = {
-  band: ["band. Somebody has to drive the van", "band"], man: ["guy with his own name on the marquee", "guy"],
-  woman: ["woman with her own name on the marquee", "woman"], duo: ["duo. Splitting the bill is easy", "duo"],
-  group: ["vocal group. Lots of harmonies, not much elbow room", "group"], rapper: ["rapper. No banjo in this one", "rapper"]
+const PLACE_LINES = {
+  ca: ["Canadian, and probably very polite about it", "They know what a toque is", "Radio stations up here play them to hit their Canadian content quota", "From north of the border", "Hockey was on TV where they grew up", "They've paid for things in loonies"],
+  us: ["From the land of the free and the home of the free refill", "American made", "They'd celebrate on the Fourth of July", "Their passport has an eagle on it", "From south of the border, if you're standing in Ontario", "They measure things in miles"],
+  uk: ["British. They'd call it football", "They'd offer you a cup of tea", "From across the pond", "They drive on the other side of the road", "There's a King on their money"],
+  ie: ["Irish, so there's a good story in there", "From the Emerald Isle", "They'd feel at home on St. Patrick's Day"],
+  au: ["Australian connection. Watch for spiders", "From Down Under, or at least they got going there", "Their summer is in January"],
+  eu: ["From Europe, but not the British part", "English probably wasn't their first language", "They'd use euros or something colder"]
 };
+const KIND_LINES = {
+  band: ["A band. Somebody has to drive the van", "A whole band, so the money gets split a lot of ways", "It's a group effort with guitars", "More than one person is to blame for this", "They need a big dressing room", "There's a drummer in this act, so hide the snacks", "They've definitely argued over the set list", "It takes a few of them to make this much noise"],
+  man: ["One guy, one name on the marquee", "A solo act. He doesn't have to share the dressing room", "He gets the whole poster to himself", "A guy who didn't need a band name", "Just him. No committee meetings", "A solo fella", "His mom sees his name on the album cover", "One man and a microphone"],
+  woman: ["One woman, one name on the marquee", "A solo act. She doesn't have to share the dressing room", "She gets the whole poster to herself", "She didn't need a band name", "Just her. No committee meetings", "Her mom sees her name on the album cover", "One woman and a microphone"],
+  duo: ["Two of them. Splitting the bill is easy", "A pair. No tiebreaker when they disagree", "It's a two-person job", "They could share a tandem bike", "Table for two"],
+  group: ["A vocal group. Lots of harmonies, not much elbow room", "Several singers and one very crowded microphone", "They'd be great at a birthday party", "The dance steps are rehearsed", "Matching outfits are a real possibility"],
+  rapper: ["A rapper. No banjo in this one", "More words per minute than most", "This one rhymes for a living", "Hip hop royalty", "Turn up the bass"]
+};
+const NAME_TRAITS = [
+  [s => count(s) === 1, "Their name is a single word", "One-word name, like Cher"],
+  [s => count(s) === 2, "The name is two words long", "First word, second word, done. That's the name"],
+  [s => count(s) === 3, "The name is three words long", "Three words in the name. The announcer earns it"],
+  [s => count(s) >= 4, "The name takes a while to say", "The name barely fits on the drum kit"],
+  [s => first(s.replace(/^the /i, "")) <= "m", "In the record store, they're in the A to M bins"],
+  [s => first(s.replace(/^the /i, "")) > "m", "In the record store, they're in the N to Z bins"],
+  [s => len(s) >= 15, "The name would never fit on a hockey jersey"]
+];
 const lookUp = (table, artist) => table[hintKey(artist)] || table[hintKey(artist.split(/ & |, | feat/i)[0])];
-
-// Vague artist clue: what kind of act, and where from.
-function vagueArtistHint(artist, genre) {
-  const kind = lookUp(KIND_OF, artist);
-  if (!kind) return `You'd find this act in the ${genre || "music"} section`;
-  const [type, place] = kind.split(" ");
-  if (!PLACES[place]) return "A band with members from more than one country";
-  return `${/^[AEIOU]/.test(PLACES[place]) ? "An" : "A"} ${PLACES[place]} ${KINDS[type][0]}`;
-}
-
-const artistHint = artist => lookUp(ARTIST_HINTS, artist);
 const hintKey = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/&/g, " and ").replace(/^the /, "").replace(/[^a-z0-9]+/g, "");
+const artistHint = artist => lookUp(ARTIST_HINTS, artist);
 
-// Last clue: nearly gives it away.
-function finalHint(answer, isSong) {
-  if (isSong) {
-    const left = bareTitle(answer).replace(/[aeiou]/gi, "").replace(/\s+/g, " ").trim().toUpperCase();
-    const bare = bareTitle(answer);
-    if (!/\p{L}/u.test(bare)) return `No letters at all, just ${bare.length} character${bare.length === 1 ? "" : "s"}`;
-    if (left === bare.toUpperCase() && /[a-z]/i.test(bare)) return `Not a single vowel in it. Starts with "${bare[0].toUpperCase()}", ${bare.length} letters`;
-    return /[\p{L}\p{N}].*[\p{L}\p{N}]/u.test(left) ? `Vowels not included: ${left}` : `The whole title is just ${bareTitle(answer).length} character${bareTitle(answer).length === 1 ? "" : "s"} long`;
-  }
-  const parts = answer.replace(/^the /i, "").split(/[\s-]+/).filter(w => /[\p{L}\p{N}]/u.test(w) && !/^(and|of|the)$/i.test(w))
-    .map(w => w.replace(/^[^\p{L}\p{N}]+/u, ""));
-  return parts.length > 1 ? `Initials: ${parts.map(w => w[0].toUpperCase()).join(".")}.`
-    : `Starts with "${parts[0][0].toUpperCase()}" and has ${parts[0].replace(/[^\p{L}\p{N}]/gu, "").length} letters`;
+function vagueArtistHints(artist, options, genre) {
+  const [type, place] = (lookUp(KIND_OF, artist) || " ").split(" ");
+  const g = genre || "music";
+  return [...(KIND_LINES[type] || []), ...(PLACE_LINES[place] || []), ...sharedTraits(artist, options, NAME_TRAITS),
+    ...(type ? [] : [`You'd find this act in the ${g} section`, `The ${g} fans should have a shot at this one`, `The record store files this act under ${g}`])];
+}
+
+// ---------- Last clue: nearly gives it away ----------
+const FINAL_STYLES = {
+  vowels: s => {
+    const left = s.replace(/[aeiou]/gi, "").replace(/\s+/g, " ").trim().toUpperCase();
+    return left !== s.toUpperCase() && /[\p{L}\p{N}].*[\p{L}\p{N}]/u.test(left) && left;
+  },
+  blanks: s => s.split(/\s+/).map(w => {
+    let seen = false;
+    return w.replace(/[\p{L}\p{N}]/gu, c => seen ? "_" : ((seen = true), c.toUpperCase())).replace(/_/g, " _");
+  }).join("   "),
+  backwards: s => [...s].reverse().join("").toUpperCase()
+};
+const FINAL_LINES = {
+  vowels: ["Vowels not included: ", "Somebody stole the vowels: ", "Buy a vowel: ", "Vowels sold separately: "],
+  blanks: ["Fill in the blanks: ", "Hangman time: ", "Finish the job: "],
+  backwards: ["Read it backwards: ", "In the rear-view mirror: ", "Put it in reverse: "]
+};
+function finalHint(answer, isSong, options, rand, remember) {
+  const show = s => isSong ? bareTitle(s) : s;
+  const a = show(answer);
+  if (!/\p{L}/u.test(a)) return `No letters at all, just ${a.length} character${a.length === 1 ? "" : "s"}`;
+  const styles = Object.keys(FINAL_STYLES).filter(k => {
+    const mine = FINAL_STYLES[k](a);
+    return mine && mine !== a.toUpperCase() && !options.some(o => o !== answer && FINAL_STYLES[k](show(o)) === mine);
+  });
+  const lines = styles.flatMap(k => FINAL_LINES[k].map(l => `${k}|${l}`));
+  if (!lines.length) return `Starts with "${a[0].toUpperCase()}" and has ${lettersOf(a).length} letters`;
+  const [style, lead] = pickLine(lines, rand, remember).split("|");
+  return lead + FINAL_STYLES[style](a);
 }

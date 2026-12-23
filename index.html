@@ -489,7 +489,7 @@
 
 <!-- 140-Song Bank -->
 <script src="songs.js"></script>
-<script src="clues.js?v=2"></script>
+<script src="clues.js?v=3"></script>
 
 <!-- Firebase Realtime Database (compat SDK) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -627,7 +627,7 @@ const baseTitle = s => s.toLowerCase().replace(/\s*[(\[].*$/, "").replace(/\s+-\
 const mentions = (text, name) => !!baseTitle(name) && ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `.includes(` ${baseTitle(name)} `);
 
 // Each question randomly asks for the artist or the song title.
-function buildQuestion(track, { rand = Math.random, bank = TRACK_BANK, onlySongs = false } = {}) {
+function buildQuestion(track, { rand = Math.random, bank = TRACK_BANK, onlySongs = false, remember = true } = {}) {
   const seen = new Set([baseTitle(track.song)]);
   const titles = track.songOptions || bank.filter(t => t.cat === track.cat).map(t => t.song);
   const songDecoys = shuffle(titles, rand).filter(s => {
@@ -640,23 +640,21 @@ function buildQuestion(track, { rand = Math.random, bank = TRACK_BANK, onlySongs
   const askSong = (onlySongs || rand() < 0.5) && songDecoys.length === 3 && !mentions(track.artist, track.song);
   const answer = askSong ? track.song : track.artist;
   const options = shuffle(askSong ? [track.song, ...songDecoys] : track.options, rand);
-  let last = finalHint(answer, askSong);
-  // If a wrong answer fits the last clue too, add the ending so only one is left.
-  if (options.some(o => o !== answer && finalHint(o, askSong) === last)) last += ` Ends with "${answer.trim().slice(-1).toUpperCase()}"`;
-
   // Clues go from vague, to pointed, to nearly giving it away. No years.
   // Song questions only get clues about the song, artist questions only about the artist.
   const HAS_YEAR = /\b(18|19|20)\d\d\b/;
   const safe = c => c && !HAS_YEAR.test(c) && !mentions(c, answer);
   const genre = (track.clues.join(" ").match(/Genre: ([^•]+?)(?= Album:|$)/) || [])[1] || track.cat;
+  const pick = lines => pickLine(lines.filter(safe), rand, remember);
+  const last = finalHint(answer, askSong, options, rand, remember);
   let clues;
   if (askSong) {
     const fact = track.previewUrl ? null : track.clues.find(c => safe(c) && !ARTIST_ONLY_FACTS.has(c) && !mentions(c, track.artist));
-    clues = [vagueSongHint(track.song, options, genre), fact || titleHint(track.song), last];
+    clues = [pick(vagueSongHints(track.song, options, genre)), fact || pick(titleHints(track.song)), last];
   } else {
     const album = track.clues.find(c => c.startsWith("Album:") && safe(c));
     const other = bank.find(t => t !== track && t.artist === track.artist && baseTitle(t.song) !== baseTitle(track.song) && safe(t.song));
-    clues = [vagueArtistHint(track.artist, genre), [
+    clues = [pick(vagueArtistHints(track.artist, options, genre)), [
       artistHint(track.artist),
       other && `They also recorded "${other.song}"`,
       album && album.replace("Album: ", "They put out an album called ")
@@ -813,7 +811,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
       }
     } else {
       const pool = poolFor(selectedCat);
-      roundTracks = shuffle(pool).slice(0, Math.min(selectedLen, pool.length));
+      roundTracks = spreadArtists(pool).slice(0, selectedLen);
     }
     qIndex = 0;
     startHostQuestion();
@@ -886,6 +884,17 @@ const poolFor = cat => cat === "All" ? TRACK_BANK
   : cat === "Rays Picks" ? TRACK_BANK.filter(t => t.ray)
   : TRACK_BANK.filter(t => t.cat === cat);
 
+// Shuffled, with artists nobody has heard yet this game first.
+function spreadArtists(pool, heard = new Set()) {
+  const fresh = [], again = [];
+  for (const t of shuffle(pool)) {
+    const key = hintKey(t.artist);
+    (heard.has(key) ? again : fresh).push(t);
+    heard.add(key);
+  }
+  return [...fresh, ...again];
+}
+
 const songKey = t => `${t.artist}::${t.song}`.toLowerCase();
 
 async function startNextRound() {
@@ -900,7 +909,8 @@ async function startNextRound() {
   } else {
     const pool = poolFor(selectedCat);
     const fresh = pool.filter(t => !usedSongs.has(songKey(t)));
-    tracks = shuffle(fresh.length >= selectedLen ? fresh : pool).slice(0, selectedLen);
+    const heard = new Set([...usedSongs].map(k => hintKey(k.split("::")[0])));
+    tracks = spreadArtists(fresh.length >= selectedLen ? fresh : pool, heard).slice(0, selectedLen);
   }
   tracks.forEach(t => usedSongs.add(songKey(t)));
   roundTracks = tracks;
@@ -1317,7 +1327,7 @@ function startChallenge() {
   challengeOldBest = bestFor(selectedCat);
   soloStreak = 0;
   document.getElementById("challenge-lb-end").style.display = "none";
-  roundTracks = shuffle(poolFor(selectedCat)); // every song once before any repeat
+  roundTracks = spreadArtists(poolFor(selectedCat)); // every song once before any repeat
   qIndex = 0;
   document.getElementById("btn-board-home").style.display = "none";
   startHostQuestion();
@@ -1387,7 +1397,7 @@ function getDaily(day) {
   const list = shuffle(bank.filter(t => !mentions(t.artist, t.song)), seededRandom(88));
   const n = dayNumber(day);
   const track = list[((n % list.length) + list.length) % list.length];
-  return { day, track, q: buildQuestion(track, { rand: seededRandom(1000 + n), bank, onlySongs: true }), cluesShown: 1 };
+  return { day, track, q: buildQuestion(track, { rand: seededRandom(1000 + n), bank, onlySongs: true, remember: false }), cluesShown: 1 };
 }
 
 // A streak is alive if they played today or still can.
