@@ -489,7 +489,7 @@
 
 <!-- 140-Song Bank -->
 <script src="songs.js"></script>
-<script src="clues.js"></script>
+<script src="clues.js?v=2"></script>
 
 <!-- Firebase Realtime Database (compat SDK) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -639,24 +639,34 @@ function buildQuestion(track, { rand = Math.random, bank = TRACK_BANK, onlySongs
 
   const askSong = (onlySongs || rand() < 0.5) && songDecoys.length === 3 && !mentions(track.artist, track.song);
   const answer = askSong ? track.song : track.artist;
-  // Clues go from vague to pointed to nearly giving it away. No years.
-  // With four titles on screen a title hint is the stronger one, so song questions start with who's playing.
-  const HAS_YEAR = /\b(18|19|20)\d\d\b/;
-  const own = track.previewUrl ? [] : track.clues.filter(c => !HAS_YEAR.test(c)); // hand-written facts
-  const album = track.previewUrl && track.clues.find(c => c.startsWith("Album:") && !HAS_YEAR.test(c));
-  const who = (askSong ? [artistHint(track.artist), own[0]] : [own[0], artistHint(track.artist)]).find(c => c && !mentions(c, answer)) || (askSong ? `Performed by ${track.artist}` : album || `The song is "${track.song}"`);
   const options = shuffle(askSong ? [track.song, ...songDecoys] : track.options, rand);
   let last = finalHint(answer, askSong);
   // If a wrong answer fits the last clue too, add the ending so only one is left.
   if (options.some(o => o !== answer && finalHint(o, askSong) === last)) last += ` Ends with "${answer.trim().slice(-1).toUpperCase()}"`;
-  const clues = askSong ? [who, titleHint(track.song), last] : [titleHint(track.song), who, last];
-  // Swap out any clue that would give the answer away.
-  const spare = askSong ? `Performed by ${track.artist}` : `The song is "${track.song}"`;
+
+  // Clues go from vague, to pointed, to nearly giving it away. No years.
+  // Song questions only get clues about the song, artist questions only about the artist.
+  const HAS_YEAR = /\b(18|19|20)\d\d\b/;
+  const safe = c => c && !HAS_YEAR.test(c) && !mentions(c, answer);
+  const genre = (track.clues.join(" ").match(/Genre: ([^•]+?)(?= Album:|$)/) || [])[1] || track.cat;
+  let clues;
+  if (askSong) {
+    const fact = track.previewUrl ? null : track.clues.find(c => safe(c) && !ARTIST_ONLY_FACTS.has(c) && !mentions(c, track.artist));
+    clues = [vagueSongHint(track.song, options, genre), fact || titleHint(track.song), last];
+  } else {
+    const album = track.clues.find(c => c.startsWith("Album:") && safe(c));
+    const other = bank.find(t => t !== track && t.artist === track.artist && baseTitle(t.song) !== baseTitle(track.song) && safe(t.song));
+    clues = [vagueArtistHint(track.artist, genre), [
+      artistHint(track.artist),
+      other && `They also recorded "${other.song}"`,
+      album && album.replace("Album: ", "They put out an album called ")
+    ].find(safe) || `The name ends with "${track.artist.trim().slice(-1).toUpperCase()}"`, last];
+  }
   return {
     askSong,
     answer,
     options,
-    clues: clues.map(c => mentions(c, answer) && !mentions(spare, answer) ? spare : c)
+    clues
   };
 }
 

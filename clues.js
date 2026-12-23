@@ -717,6 +717,76 @@ const TITLE_HINTS = [
   ["love|loves", "Someone has feelings, and now it's everybody's problem"]
 ].map(([words, hint]) => [new RegExp(`(^|[^a-z])(${words})(?![a-z])`, "i"), hint]);
 
+// What kind of act each artist is, for the vague first clue: "band ca" is a Canadian band.
+const ARTIST_KINDS = {
+  "band ca": "bluerodeo tragicallyhip ourladypeace billytalent metric arkells guesswho bachmanturneroverdrive sum41 threedaysgrace fingereleven sloan barenakedladies 5440 nickelback aprilwine greatbigsea imotherearth bigwreck teaparty simpleplan theoryofadeadman hedley arcadefire glasstiger matthewgoodband watchmen honeymoonsuite trooper moist loverboy rush glorioussons samrobertsband sheepdogs triumph chilliwack",
+  "man ca": "bryanadams tomcochrane kimmitchell neilyoung gordonlightfoot coreyhart burtoncummings hanksnow stompintomconnors paulanka",
+  "woman ca": "alanismorissette shaniatwain avrillavigne sarahmclachlan",
+  "band uk": "pinkfloyd queen ledzeppelin rollingstones who blacksabbath defleppard police whitesnake ironmaiden beatles badcompany direstraits clash judaspriest duranduran depechemode cure cultureclub radiohead bush coldplay jethrotull supertramp electriclightorchestra hollies hermanshermits animals kinks deeppurple oasis arcticmonkeys genesis",
+  "band xx": "fleetwoodmac foreigner band",
+  "man uk": "ozzyosbourne billyidol eltonjohn davidbowie philcollins donovan",
+  "duo uk": "tearsforfears eurythmics wham",
+  "group uk": "spicegirls",
+  "band ie": "u2 thinlizzy",
+  "man ie": "vanmorrison",
+  "band au": "acdc inxs",
+  "man au": "keithurban",
+  "band eu": "scorpions europe aha",
+  "group eu": "abba",
+  "band us": "creedenceclearwaterrevival journey eagles lynyrdskynyrd boston doors zztop aerosmith gunsnroses bonjovi vanhalen motleycrue metallica twistedsister ratt quietriot pearljam nirvana foofighters killers greenday redhotchilipeppers weezer blink182 soundgarden rageagainstthemachine stonetemplepilots sublime offspring audioslave linkinpark zacbrownband charliedanielsband charliedanielsband earthwindandfire beachboys turtles styx tompettyandtheheartbreakers stevemillerband cars cheaptrick reospeedwagon allmanbrothersband santana skidrow warrant joanjettandtheblackhearts hueylewisandthenews toto nightranger aliceinchains rem smashingpumpkins collectivesoul googoodolls matchboxtwenty thirdeyeblind countingcrows nodoubt limpbizkit korn systemofadown creed 3doorsdown kingsofleon falloutboy mychemicalromance evanescence alabama rascalflatts ladya chicks koolandthegang commodores commodores slyandthefamilystone chic kcandthesunshineband monkees threedognight kansas starship heart kiss live madseason toadies poison survivor queensofthestoneage strokes chicago talkingheads 38special marshalltuckerband midland",
+  "duo us": "whitestripes brooksanddunn righteousbrothers simonandgarfunkel steelydan outkast floridageorgialine judds everlybrothers carpenters darylhallandjohnoates danshay marvingayeandtammiterrell",
+  "group us": "temptations supremes fourtops jackson5 smokeyrobinsonandthemiracles gladysknightandthepips isleybrothers frankievalliandthefourseasons fourseasons tlc destinyschild backstreetboys nsync statlerbrothers oakridgeboys marthareevesandthevandellas marthaandthevandellas ojays spinners drifters platters mamasandthepapas contours ronettes",
+  "group au": "beegees",
+  "woman us": "dollyparton carrieunderwood arethafranklin dianaross patbenatar madonna cyndilauper whitneyhouston britneyspears beyonce faithhill rebamcentire mirandalambert patsycline lorettalynn tammywynette kittywells lynnanderson crystalgayle barbaramandrell emmylouharris conniesmith dottiewest tanyatucker donnasummer gloriagaynor caroleking taylorswift marywells ellalangley laineywilson",
+  "man us": "kennychesney brucespringsteen georgestrait morganwallen elvispresley lukebryan johnnycash chrisstapleton lukecombs willienelson alanjackson johndenver kennyrogers timmcgraw tobykeith charliedaniels marvingaye steviewonder otisredding algreen billwithers samcooke jamesbrown chuckberry royorbison neildiamond buddyholly chubbychecker billyjoel bradpaisley jimihendrix tompetty bobseger meatloaf tednugent johnmellencamp michaeljackson prince usher waylonjennings merlehaggard georgejones hankwilliamsjr blakeshelton jasonaldean ericchurch dierksbentley vincegill travistritt clintblack randytravis hankwilliams conwaytwitty charleypride buckowens martyrobbins ernesttubb leftyfrizzell webbpierce rayprice faronyoung porterwagoner jimreeves eddyarnold rogermiller tomthall donwilliams charlierich glencampbell kriskristofferson johnnypaycheck davidallancoe merletravis tennesseeernieford johnnyhorton ronniemilsap meltillis bobbybare jerryreed freddyfender johnanderson keithwhitley rickyskaggs dwightyoakam genewatson verngosdin eddierabbitt earlthomasconley billmonroe royacuff sonnyjames dongibson wilsonpickett lionelrichie barrywhite curtismayfield littlerichard jerryleelewis fatsdomino ritchievalens bobbydarin neilsedaka delshannon dion zachbryan kennyloggins tracylawrence thomasrhett jonpardi garthbrooks dariusrucker beneking donmclean zachtop",
+  "rapper us": "eminem 50cent drdre 2pac notoriousbig jayz willsmith"
+};
+const KIND_OF = {};
+for (const [kind, keys] of Object.entries(ARTIST_KINDS)) keys.split(" ").forEach(k => { KIND_OF[k] = kind; });
+
+// Hand-written facts that are about the artist, so they never show on "name the song".
+const ARTIST_ONLY_FACTS = new Set([
+  "Hails from Kingston, Ontario, fronted by the late Gord Downie.",
+  "Known for Neil Peart's legendary drumming and Geddy Lee's vocals.",
+  "Performed by a Grammy-winning rocker born in Kingston, Ontario.",
+  "Ottawa-born singer-songwriter.",
+  "Toronto alt-rock band fronted by Raine Maida.",
+  "Punk rock band from Mississauga, Ontario.",
+  "Modern rock band hailing from Kingston, Ontario.",
+  "Indie rock/synth-pop band led by Emily Haines.",
+  "Hamilton, Ontario rock band fronted by Max Kerman.",
+  "Winnipeg rock band fronted by Burton Cummings.",
+  "Winnipeg rock band formed by Randy Bachman after leaving The Guess Who.",
+  "Toronto country-rock icons led by Jim Cuddy and Greg Keelor.",
+  "Former frontman of Red Rider.",
+  "Pop-punk band from Ajax, Ontario.",
+  "Hard rock band from Norwood, Ontario.",
+  "Burlington, Ontario rock band.",
+  "Saskatoon southern/classic rock band.",
+  "Known for dual-guitar harmonies and retro 70s grooves.",
+  "Halifax power-pop rock quartet.",
+  "Fronted by Freddie Mercury.",
+  "Australian hard rock legends with iconic schoolboy-uniform guitar work.",
+  "British rock veterans celebrating over six decades together.",
+  "Vocals delivered by Steve Perry.",
+  "Fronted by Ozzy Osbourne with Tony Iommi on guitar.",
+  "Fronted by Steven Tyler.",
+  "Led by Bret Michaels and guitarist C.C. DeVille.",
+  "Fronted by the charismatic Michael Hutchence.",
+  "Fronted by Eddie Vedder.",
+  "Detroit rock duo consisting of Jack and Meg White.",
+  "Led by Dave Grohl.",
+  "Fronted by the late Chris Cornell.",
+  "Famous for Tom Morello's heavy drop-D riffing.",
+  "Fronted by Julian Casablancas.",
+  "Known as 'The Man in Black'.",
+  "Performed by a Canadian superstar raised in Timmins, Ontario.",
+  "Performed by one of the best-selling country duos of all time.",
+  "Recorded by the 'Queen of Soul'.",
+  "Bob Dylan famously called Smokey 'America's greatest living poet'.",
+  "Fronted by Ronnie Spector."
+]);
+
 const NAME_IN_TITLE = /(^|[^a-z])(adam|alison|amanda|amie|angie|annie|barbara|bernadette|bertha|betty|billie|billy|bobby|carol|caroline|carrie|cecilia|charlie|cathy|cindy|daisy|dan|daniel|delilah|diana|donna|eileen|eleanor|eli|emily|gloria|jack|jackie|jane|jenny|jesse|jessie|jim|jimmy|joe|john|johnny|jolene|jude|julia|kathleen|layla|leroy|linda|lola|lucille|lucy|maggie|mandy|maria|marie|marlene|mary|maybellene|michelle|mickey|molly|nadine|nikita|peggy|rhiannon|rita|rosanna|roxanne|ruby|sally|sam|sandy|sara|sarah|sharona|sheila|sherry|stan|stella|sue|susie|suzie|suzy|tom|tommy|valerie|veronica|virginia|wendy|willie)(?![a-z])/i;
 
 const bareTitle = s => s.replace(/\s*[(\[][^)\]]*[)\]]\s*/g, " ").replace(/\s+-\s.*$/, "").trim() || s;
@@ -735,34 +805,49 @@ function titleHint(title) {
   if (/^(i|i'm|i'll|i've|i'd)\b/i.test(t)) return "The singer made this title all about themselves";
   if (/\byou('re|r|'ll|'ve)?\b/i.test(t)) return "They're pointing right at you in this one";
   if (/\b(don't|can't|won't|ain't|no|not)\b/i.test(t)) return "This title is being pretty negative";
-  const n = words.length;
-  const pick = list => list[[...t].reduce((sum, c) => sum + c.charCodeAt(0), 0) % list.length];
-  if (n === 1) return pick([
-    `One word, ${low[0].length} letters. They got straight to the point`,
-    `Just one word, and it ends with "${low[0].slice(-1).toUpperCase()}". You're on your own from there`,
-    `A single word with ${low[0].length} letters. Try it in Wordle`,
-    `One word. Even your uncle could text this title`
-  ]);
-  if (n === 2) return pick([
-    "Two words. They were saving ink",
-    `Two words. The first one starts with "${low[0][0].toUpperCase()}", so you're halfway there`,
-    `Two words, and the second starts with "${low[1][0].toUpperCase()}". You're welcome`,
-    "Two words. It would fit nicely on a licence plate"
-  ]);
-  if (n === 3) return pick([
-    "Three words. Short enough for a T-shirt",
-    `Three words. The last one starts with "${low[2][0].toUpperCase()}", if that helps`,
-    "Three words, like lights, camera, action",
-    `Three words. "${low[0][0].toUpperCase()}" is all you get for the first one`
-  ]);
-  if (n === 4) return pick(["Four words, one for each member of the band", `Four words. The longest has ${Math.max(...low.map(w => w.length))} letters`]);
-  return pick([`${n} words long. Somebody had a lot to say`, `${n} words. They were clearly paid by the word`]);
+  // Nothing funny to work with, so give the first letters instead.
+  const letters = low.map(w => w[0].toUpperCase());
+  if (letters.length === 1) return `It starts with "${letters[0]}" and ends with "${low[0].slice(-1).toUpperCase()}". The middle is your problem`;
+  if (letters.length > 5) return `The first words start with ${letters.slice(0, 4).join(", ")}. We'd be here all day otherwise`;
+  return `The words start with ${letters.slice(0, -1).join(", ")} and ${letters[letters.length - 1]}. Fill in the rest`;
 }
 
-function artistHint(artist) {
-  const find = name => ARTIST_HINTS[hintKey(name)];
-  return find(artist) || find(artist.split(/ & |, | feat/i)[0]);
+// Vague song clue: something about the title that fits two or three of the four answers.
+function vagueSongHint(title, options, genre) {
+  const count = s => bareTitle(s).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
+  const first = s => (bareTitle(s).match(/[a-z]/i) || ["z"])[0].toLowerCase();
+  const n = count(title);
+  const tests = [
+    n === 1 && ["The title is a single word. They got straight to the point", s => count(s) === 1],
+    n === 2 && ["The title is two words. They were saving ink", s => count(s) === 2],
+    n === 3 && ["The title is three words. Short enough for a T-shirt", s => count(s) === 3],
+    n >= 4 && ["It's a long title. Somebody was paid by the word", s => count(s) >= 4],
+    n <= 2 && ["It's a short title. It would fit on a licence plate", s => count(s) <= 2],
+    first(title) <= "m" ? ["The title starts in the first half of the alphabet. You're welcome", s => first(s) <= "m"]
+      : ["The title starts in the back half of the alphabet. You're welcome", s => first(s) > "m"]
+  ].filter(Boolean);
+  const fits = tests.find(([, test]) => { const k = options.filter(test).length; return k === 2 || k === 3; });
+  return fits ? fits[0] : `You'd find this song in the ${genre || "music"} section`;
 }
+
+const PLACES = { ca: "Canadian", us: "American", uk: "British", ie: "Irish", au: "Australian", eu: "European" };
+const KINDS = {
+  band: ["band. Somebody has to drive the van", "band"], man: ["guy with his own name on the marquee", "guy"],
+  woman: ["woman with her own name on the marquee", "woman"], duo: ["duo. Splitting the bill is easy", "duo"],
+  group: ["vocal group. Lots of harmonies, not much elbow room", "group"], rapper: ["rapper. No banjo in this one", "rapper"]
+};
+const lookUp = (table, artist) => table[hintKey(artist)] || table[hintKey(artist.split(/ & |, | feat/i)[0])];
+
+// Vague artist clue: what kind of act, and where from.
+function vagueArtistHint(artist, genre) {
+  const kind = lookUp(KIND_OF, artist);
+  if (!kind) return `You'd find this act in the ${genre || "music"} section`;
+  const [type, place] = kind.split(" ");
+  if (!PLACES[place]) return "A band with members from more than one country";
+  return `${/^[AEIOU]/.test(PLACES[place]) ? "An" : "A"} ${PLACES[place]} ${KINDS[type][0]}`;
+}
+
+const artistHint = artist => lookUp(ARTIST_HINTS, artist);
 const hintKey = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/&/g, " and ").replace(/^the /, "").replace(/[^a-z0-9]+/g, "");
 
@@ -770,6 +855,9 @@ const hintKey = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerC
 function finalHint(answer, isSong) {
   if (isSong) {
     const left = bareTitle(answer).replace(/[aeiou]/gi, "").replace(/\s+/g, " ").trim().toUpperCase();
+    const bare = bareTitle(answer);
+    if (!/\p{L}/u.test(bare)) return `No letters at all, just ${bare.length} character${bare.length === 1 ? "" : "s"}`;
+    if (left === bare.toUpperCase() && /[a-z]/i.test(bare)) return `Not a single vowel in it. Starts with "${bare[0].toUpperCase()}", ${bare.length} letters`;
     return /[\p{L}\p{N}].*[\p{L}\p{N}]/u.test(left) ? `Vowels not included: ${left}` : `The whole title is just ${bareTitle(answer).length} character${bareTitle(answer).length === 1 ? "" : "s"} long`;
   }
   const parts = answer.replace(/^the /i, "").split(/[\s-]+/).filter(w => /[\p{L}\p{N}]/u.test(w) && !/^(and|of|the)$/i.test(w))
