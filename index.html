@@ -609,6 +609,7 @@ function goHome() {
   clearInterval(timerId);
   stopAutoNext();
   audioEl.pause();
+  nextAudio.pause();
   nextTrack = null;
   soloPlan = null;
   plannedRound = null;
@@ -719,6 +720,7 @@ document.getElementById("btn-go-host").addEventListener("click", () => {
 });
 
 document.getElementById("btn-go-solo").addEventListener("click", () => {
+  unlockAudio();
   isSolo = true;
   setChallengeMode(false);
   document.getElementById("rounds-wrap").style.display = "none";
@@ -728,6 +730,7 @@ document.getElementById("btn-go-solo").addEventListener("click", () => {
 });
 
 document.getElementById("btn-go-challenge").addEventListener("click", () => {
+  unlockAudio();
   isSolo = true;
   document.getElementById("rounds-wrap").style.display = "none";
   document.getElementById("setup-title").textContent = "STREAK CHALLENGE";
@@ -988,9 +991,39 @@ async function preloadSong(track) {
   try {
     const url = await findClip(track);
     if (nextTrack !== track) return;
-    if (url) nextAudio.src = url;
-    else nextTrack = null;
+    if (url) {
+      nextAudio.src = url;
+      primeSong(nextAudio);
+    } else nextTrack = null;
   } catch { if (nextTrack === track) nextTrack = null; }
+}
+
+// iPhones and iPads won't load audio until it's played. So play the next song silently for a
+// moment, then rewind it: by the time it's needed, the start is already on the phone.
+let needsPriming = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1);
+let primeRun = 0;
+async function primeSong(el) {
+  if (!needsPriming) return;
+  const run = ++primeRun;
+  const current = audioEl;
+  const wasPlaying = !current.paused;
+  el.muted = true;
+  el.dataset.priming = "1";
+  let started = true;
+  try { await el.play(); } catch { started = false; }
+  // A newer song took over this player, or this one was needed and is already playing out loud.
+  if (run !== primeRun || el === audioEl) return;
+  if (started) {
+    el.pause();
+    el.currentTime = 0;
+  }
+  el.muted = false;
+  delete el.dataset.priming;
+  // If this phone only allows one song at a time, bring the current one back and stop doing this.
+  if (wasPlaying && current === audioEl && current.paused) {
+    needsPriming = false;
+    current.play().catch(() => {});
+  }
 }
 
 // Whatever comes after the current question.
@@ -1018,10 +1051,13 @@ async function loadHostAudio(track, statusId = "host-audio-status") {
     if (nextTrack === track) {
       [audioEl, nextAudio] = [nextAudio, audioEl];
       nextTrack = null;
+      if (audioEl.dataset.priming) audioEl.currentTime = 0; // was still loading silently
     } else {
       audioEl.src = url;
     }
     const playing = audioEl;
+    playing.muted = false;
+    delete playing.dataset.priming;
     playing.play()
       .then(() => { if (isCurrent()) settled("Playing 30s preview..."); else if (playing !== audioEl) playing.pause(); })
       .catch(() => settled("Tap Play to start audio"));
@@ -1571,6 +1607,7 @@ async function renderDailyBoard() {
 }
 
 document.getElementById("btn-go-daily").addEventListener("click", () => {
+  unlockAudio();
   daily = getDaily(todayKey());
   document.getElementById("daily-note").textContent = "";
   document.getElementById("daily-name").value = loadDaily().name || savedPlayer().name || "";
