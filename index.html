@@ -563,6 +563,11 @@ for (const el of [audioEl, nextAudio]) {
   el.setAttribute("playsinline", "");
 }
 let nextTrack = null;      // the song nextAudio is holding
+// iPhones only trust a player that was started by a tap, and won't load a second one ahead of time.
+// So they keep one player, and the next clip is held in memory until it's needed.
+let onePlayer = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1);
+let readyClip = null;      // { track, url } the next clip, held in memory
+let playingClip = "";      // the one in use now, let go when the next song starts
 let soloPlan = null;       // solo songs, picked on the setup screen so the first one can load
 let plannedRound = null;   // the next round's songs, picked early so its first one can load
 let songStarting = false;  // the countdown waits for this
@@ -570,7 +575,7 @@ const SILENT_AUDIO = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwA
 
 function unlockAudio() {
   // Phones only allow sound from players that were started by a tap, so wake both.
-  for (const el of nextTrack ? [audioEl] : [audioEl, nextAudio]) {
+  for (const el of nextTrack || onePlayer ? [audioEl] : [audioEl, nextAudio]) {
     el.src = SILENT_AUDIO;
     el.play().then(() => { if (el.src === SILENT_AUDIO) el.pause(); }).catch(() => {});
   }
@@ -611,6 +616,8 @@ function goHome() {
   audioEl.pause();
   nextAudio.pause();
   nextTrack = null;
+  if (readyClip) URL.revokeObjectURL(readyClip.url);
+  readyClip = null;
   soloPlan = null;
   plannedRound = null;
   if (role === "host" && roomCode) {
@@ -991,39 +998,15 @@ async function preloadSong(track) {
   try {
     const url = await findClip(track);
     if (nextTrack !== track) return;
-    if (url) {
-      nextAudio.src = url;
-      primeSong(nextAudio);
-    } else nextTrack = null;
+    if (!url) nextTrack = null;
+    else if (!onePlayer) nextAudio.src = url;
+    else {
+      const data = await (await fetch(url)).arrayBuffer();
+      if (nextTrack !== track) return;
+      if (readyClip) URL.revokeObjectURL(readyClip.url);
+      readyClip = { track, url: URL.createObjectURL(new Blob([data], { type: "audio/mp4" })) };
+    }
   } catch { if (nextTrack === track) nextTrack = null; }
-}
-
-// iPhones and iPads won't load audio until it's played. So play the next song silently for a
-// moment, then rewind it: by the time it's needed, the start is already on the phone.
-let needsPriming = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1);
-let primeRun = 0;
-async function primeSong(el) {
-  if (!needsPriming) return;
-  const run = ++primeRun;
-  const current = audioEl;
-  const wasPlaying = !current.paused && current.src !== SILENT_AUDIO;
-  el.muted = true;
-  el.dataset.priming = "1";
-  let started = true;
-  try { await el.play(); } catch { started = false; }
-  // A newer song took over this player, or this one was needed and is already playing out loud.
-  if (run !== primeRun || el === audioEl) return;
-  if (started) {
-    el.pause();
-    el.currentTime = 0;
-  }
-  el.muted = false;
-  delete el.dataset.priming;
-  // If this phone only allows one song at a time, bring the current one back and stop doing this.
-  if (wasPlaying && current === audioEl && current.paused) {
-    needsPriming = false;
-    current.play().catch(() => {});
-  }
 }
 
 // Whatever comes after the current question.
@@ -1045,22 +1028,45 @@ async function loadHostAudio(track, statusId = "host-audio-status") {
   audioEl.pause();
   status("Loading song...");
   try {
-    const url = await findClip(track);
+    // No waiting when the clip is known: iPhones need play() to happen right on the tap.
+    const ready = onePlayer && readyClip && readyClip.track === track ? readyClip.url : "";
+    const url = ready || track.previewUrl || await findClip(track);
     if (!isCurrent()) return; // already on the next song
     if (!url) { settled("No preview found"); return; }
-    if (nextTrack === track) {
+    if (onePlayer) {
+      const old = playingClip;
+      audioEl.src = url;
+      playingClip = ready;
+      if (ready) readyClip = null;
+      if (old) URL.revokeObjectURL(old);
+      nextTrack = null;
+    } else if (nextTrack === track) {
       [audioEl, nextAudio] = [nextAudio, audioEl];
       nextTrack = null;
-      if (audioEl.dataset.priming) audioEl.currentTime = 0; // was still loading silently
     } else {
       audioEl.src = url;
     }
     const playing = audioEl;
-    playing.muted = false;
-    delete playing.dataset.priming;
-    playing.play()
-      .then(() => { if (isCurrent()) settled("Playing 30s preview..."); else if (playing !== audioEl) playing.pause(); })
-      .catch(() => settled("Tap Play to start audio"));
+    const onPlay = () => { if (isCurrent()) settled("Playing 30s preview..."); else if (playing !== audioEl) playing.pause(); };
+    if (ready) setTimeout(async () => {
+      // Says it's playing but isn't moving: stream it the normal way instead.
+      if (!isCurrent() || playing.src !== url || playing.paused || playing.currentTime > 0) return;
+      const direct = await findClip(track).catch(() => "");
+      if (direct && isCurrent()) { playing.src = direct; playing.play().catch(() => {}); }
+    }, 1500);
+    playing.play().then(onPlay).catch(async () => {
+      if (ready && isCurrent()) { // the held clip wouldn't play, so stream it the normal way
+        try {
+          const direct = await findClip(track);
+          if (!isCurrent()) return;
+          audioEl.src = direct;
+          await audioEl.play();
+          onPlay();
+          return;
+        } catch {}
+      }
+      settled("Tap Play to start audio");
+    });
   } catch {
     settled("Audio blocked");
   }
