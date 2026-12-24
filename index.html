@@ -1006,7 +1006,7 @@ async function primeSong(el) {
   if (!needsPriming) return;
   const run = ++primeRun;
   const current = audioEl;
-  const wasPlaying = !current.paused;
+  const wasPlaying = !current.paused && current.src !== SILENT_AUDIO;
   el.muted = true;
   el.dataset.priming = "1";
   let started = true;
