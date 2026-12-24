@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Rays Music Trivia: Live Multiplayer</title>
+<link rel="preconnect" href="https://audio-ssl.itunes.apple.com" />
+<link rel="preconnect" href="https://itunes.apple.com" crossorigin />
 <style>
   :root {
     --bg: #070b14;
@@ -561,6 +563,7 @@ for (const el of [audioEl, nextAudio]) {
   el.setAttribute("playsinline", "");
 }
 let nextTrack = null;      // the song nextAudio is holding
+let soloPlan = null;       // solo songs, picked on the setup screen so the first one can load
 let plannedRound = null;   // the next round's songs, picked early so its first one can load
 let songStarting = false;  // the countdown waits for this
 const SILENT_AUDIO = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
@@ -607,6 +610,7 @@ function goHome() {
   stopAutoNext();
   audioEl.pause();
   nextTrack = null;
+  soloPlan = null;
   plannedRound = null;
   if (role === "host" && roomCode) {
     db.ref(`rooms/${roomCode}/players`).off();
@@ -741,6 +745,7 @@ document.querySelectorAll("#cat-group .opt-pill").forEach(btn => {
     btn.classList.add("selected");
     selectedCat = btn.dataset.cat;
     showChallengeBest();
+    planSolo();
     document.getElementById("custom-search-wrap").style.display =
       selectedCat === "Unlimited" ? "block" : "none";
   });
@@ -826,8 +831,7 @@ document.getElementById("btn-create-room").addEventListener("click", async () =>
         return;
       }
     } else {
-      const pool = poolFor(selectedCat);
-      roundTracks = spreadArtists(pool).slice(0, selectedLen);
+      roundTracks = takeSoloPlan().slice(0, selectedLen);
     }
     qIndex = 0;
     startHostQuestion();
@@ -883,6 +887,16 @@ document.getElementById("btn-start-match").addEventListener("click", () => {
   unlockAudio();
   startNewGame();
 });
+
+function planSolo() {
+  soloPlan = isSolo && selectedCat !== "Unlimited" ? spreadArtists(poolFor(selectedCat)) : null;
+  if (soloPlan) preloadSong(soloPlan[0]);
+}
+function takeSoloPlan() {
+  const tracks = soloPlan || spreadArtists(poolFor(selectedCat));
+  soloPlan = null;
+  return tracks;
+}
 
 function startNewGame() {
   roundNum = 0;
@@ -1375,6 +1389,7 @@ function setChallengeMode(on) {
   document.getElementById("lb-title").textContent = on ? "Your Run" : "Live Leaderboard";
   if (on) document.getElementById("challenge-name").value = challengePlayer().name || loadDaily().name || savedPlayer().name || "";
   showChallengeBest();
+  planSolo();
 }
 
 function showChallengeBest() {
@@ -1393,7 +1408,7 @@ function startChallenge() {
   challengeOldBest = bestFor(selectedCat);
   soloStreak = 0;
   document.getElementById("challenge-lb-end").style.display = "none";
-  roundTracks = spreadArtists(poolFor(selectedCat)); // every song once before any repeat
+  roundTracks = takeSoloPlan(); // every song once before any repeat
   qIndex = 0;
   document.getElementById("btn-board-home").style.display = "none";
   startHostQuestion();
@@ -1409,6 +1424,7 @@ function showChallengeResult(track, isRight, timedOut) {
     }
   } else {
     challengeOver = true;
+    planSolo(); // have "Try Again" ready to go
   }
   const record = challengeStreak > challengeOldBest;
   const el = id => document.getElementById(id);
@@ -1561,7 +1577,7 @@ document.getElementById("btn-go-daily").addEventListener("click", () => {
   renderDaily();
   renderDailyBoard();
   showScreen("screen-daily");
-  if (loadDaily().lastDay !== daily.day) findClip(daily.track).catch(() => {}); // look it up early
+  if (loadDaily().lastDay !== daily.day) preloadSong(daily.track);
 });
 
 document.getElementById("btn-daily-start").addEventListener("click", async () => {
